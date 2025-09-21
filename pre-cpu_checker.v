@@ -3,9 +3,9 @@
 // Company: 
 // Engineer: 
 // 
-// Create Date:    11:24:31 09/13/2025 
+// Create Date:    17:53:46 09/21/2025 
 // Design Name: 
-// Module Name:    cpu_checker 
+// Module Name:    cpu_checker_1 
 // Project Name: 
 // Target Devices: 
 // Tool versions: 
@@ -24,133 +24,98 @@ module cpu_checker(
     input [7:0] char,
     output [1:0] format_type
     );
-    reg [3:0] status;
-    reg [1:0] decimalCount;
-    reg [3:0] hexaCount;
-    reg [1:0] mode;
-
-task RESET;
-begin
-    status <= 4'b0000;
-    decimalCount <= 2'b11;
-    hexaCount <= 4'b1000;
-    mode <= 2'b00;
-end
-endtask
-
-assign format_type = (status == 4'b1011) ? mode : 2'b00;
+	reg [5:0] status;
+    reg mode;
+assign format_type = (status != 40) ? 2'b00 :
+                     (mode) ? 2'b10 :
+                     2'b01;
 always @(posedge clk) begin
-    if(reset) begin
-        RESET;
-    end
+	if(reset) status <= 0;
     else begin
         case (status)
-            4'b0000: begin
-                if(char == "^") begin
-                    status <= 4'b0001;
-                    mode <= 2'b00;
+            0: if(char == "^") status <= 1;
+            1: begin 
+                if(char >= "1" && char <= "9") status <= 2;
+                else status <= 0;
+            end
+            2,3,4: begin
+                if(char >= "0" && char <= "9") status <= status + 1;
+                else if(char == "@") status <= 6;
+                else status <= 0;
+            end
+            5: begin
+                if(char == "@") status <= 6;
+                else status <= 0;
+            end
+            6,7,8,9,10,11,12,13: begin
+                if((char >= "0" && char <= "9") || (char >= "a" && char <= "f")) status <= status + 1;
+                else status <= 0;
+            end
+            14: begin
+                if(char == ":") status <= 15;
+                else status <= 0;
+            end
+            15: begin
+                if(char == " ") status <= 15;
+                else if(char == "$") begin
+                    status <= 16;
+                    mode <= 0;
                 end
-                else RESET;
-            end
-            4'b0001: begin
-                if(char >= "1" && char <= "9") status <= 4'b0010;
-                else RESET;
-            end
-            4'b0010: begin
-                if(char >= "0" && char <= "9" && decimalCount!=0) begin
-                    status <= 4'b0010;
-                    decimalCount <= decimalCount - 2'b01;
+                else if(char == "*") begin
+                    status <= 31;
+                    mode <= 1;
                 end
-                else if(char == "@") begin
-                    status <= 4'b0011;
-                    decimalCount <= 2'b11;
-                end
-                else RESET;
+                else status <= 0;
             end
-            4'b0011: begin
-                if(((char >= "0" && char <= "9") || (char >="a" && char <= "f")) && hexaCount != 4'b0000) begin
-                    status <= 4'b0011;
-                    hexaCount <= hexaCount - 4'b0001;
-                end
-                else if(char == ":" && hexaCount == 4'b0000) begin
-                    status <= 4'b0100;
-                    hexaCount <= 4'b1000;
-                end
-                else RESET;
+            16: begin 
+                if(char >= "1" && char <= "9") status <= 17;
+                else status <= 0;
             end
-            4'b0100: begin
-                if(char == " ") status <= 4'b0100;
-                else if(char == "$") status <= 4'b0101;
-                else if(char == "*") status <= 4'b1100;
-                else RESET;
+            17,18,19: begin
+                if(char >= "0" && char <= "9") status <= status + 1;
+                else if(char == " ") status <= 20;
+                else if(char == "<") status <= 21;
+                else status <= 0;
             end
-            4'b0101: begin
-                mode <= 2'b01;
-                if(char >= "1" && char <= "9") status <= 4'b0110;
-                else RESET;
+            20: begin
+                if(char == " ") status <= 20;
+                else if(char == "<") status <= 21;
+                else status <= 0;
             end
-            4'b0110: begin
-                if(char >= "0" && char <= "9" && decimalCount!=0) begin
-                    status <= 4'b0110;
-                    decimalCount <= decimalCount - 2'b01;
-                end
-                else if(char == " ") begin
-                    status <= 4'b0111;
-                    decimalCount <= 2'b11;
-                end
-                else RESET;
+            21: begin
+                if(char == "=") status <= 22;
+                else status <= 0;
             end
-            4'b0111: begin
-                if(char == " ") status <= 4'b0111;
-                else if(char == "<") status <= 4'b1000;
-                else RESET;
+            22: begin
+                if(char == " ") status <= 22;
+                else if((char >= "0" && char <= "9") || (char >= "a" && char <= "f")) status <= 23;
+                else status <= 0;
             end
-            4'b1000: begin
-                if(char == "=") status <= 4'b1001;
-                else RESET;
+            23,24,25,26,27,28,29: begin
+                if((char >= "0" && char <= "9") || (char >= "a" && char <= "f")) status <= status + 1;
+                else status <= 0;
             end
-            4'b1001: begin
-                if(char == " ") status <= 4'b1001;
-                else if(((char >= "0" && char <= "9") || (char >="a" && char <= "f"))) begin
-                    hexaCount <= hexaCount - 4'b0001;
-                    status <= 4'b1010;
-                end
-                else RESET;
+            30: begin
+                if(char == "#") status <= 40;
+                else status <= 0;
             end
-            4'b1010: begin
-                if(((char >= "0" && char <= "9") || (char >="a" && char <= "f")) && hexaCount != 4'b0000) begin
-                    status <= 4'b1010;
-                    hexaCount <= hexaCount -4'b0001;
-                end
-                else if(hexaCount == 4'b0000 && char == "#") begin
-                    hexaCount <= 4'b1000;
-                    status <= 4'b1011;
-                end
-                else RESET;
+            31,32,33,34,35,36,37,38: begin
+                if((char >= "0" && char <= "9") || (char >= "a" && char <= "f")) status <= status + 1;
+                else status <= 0;
             end
-            4'b1011: begin
-                RESET;
+            39: begin
+                if(char == " ") status <= 39;
+                else if(char == "<") status <= 21;
+                else status <= 0;
             end
-            4'b1100: begin
-                mode <= 2'b10;
-                if(char >= "1" && char <= "9") status <= 4'b1101;
-                else RESET;
+            40: begin
+                status <= 0;
             end
-            4'b1101: begin
-                if(char >= "0" && char <= "9" && decimalCount!=0) begin
-                    status <= 4'b1101;
-                    decimalCount <= decimalCount - 2'b01;
-                end
-                else if(char == " ") begin
-                    status <= 4'b0111;
-                    decimalCount <= 2'b11;
-                end
-                else RESET;
-            end
-            default: begin
-					RESET;
-		    end
+            default: status <= 0;
         endcase
     end
 end
+	
+
+
 endmodule
