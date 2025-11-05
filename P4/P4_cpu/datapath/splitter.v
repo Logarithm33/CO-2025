@@ -19,7 +19,7 @@
 //
 //////////////////////////////////////////////////////////////////////////////////
 module splitter(
-    input [31:0] Instr,
+    input [31:0] instr,
     output [5:0] opcode,
     output [4:0] rs,
     output [4:0] rt,
@@ -28,11 +28,11 @@ module splitter(
     output [15:0] imm16,
     output [25:0] imm26
     );
-	assign opcode = Instr[31:26];
-	assign rs = Instr[25:21];
-	assign rt = Instr[20:16];
-	assign rd = Instr[15:11];
-	assign func = Instr[5:0];
-	assign imm16 = Instr[15:0];
-	assign imm26 = Instr[25:0];
+	assign opcode = instr[31:26];
+	assign rs = instr[25:21];
+	assign rt = instr[20:16];
+	assign rd = instr[15:11];
+	assign func = instr[5:0];
+	assign imm16 = instr[15:0];
+	assign imm26 = instr[25:0];
 endmodule

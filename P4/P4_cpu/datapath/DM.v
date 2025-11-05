@@ -19,18 +19,18 @@
 //
 //////////////////////////////////////////////////////////////////////////////////
 module DM(
-    input [31:0] Address,
-    input [31:0] WriteData,
+    input [31:0] address,
+    input [31:0] writeData,
     input [31:0] pc,
     input clk,
     input reset,
     input DMWE,
-    output [31:0] ReadData
+    output [31:0] readData
     );
     reg [31:0] dmem [0:3071];
     integer i;
 
-    wire [11:0] dmAddress = Address[13:2];
+    wire [11:0] dmAddress = address[13:2];
 
     always @(posedge clk) begin
         if(reset) begin
@@ -38,11 +38,11 @@ module DM(
         end
         else begin
             if(DMWE) begin
-                dmem[dmAddress] <= WriteData;
-                $display("@%h: *%h <= %h", pc, Address, WriteData);
+                dmem[dmAddress] <= writeData;
+                $display("@%h: *%h <= %h", pc, address, writeData);
             end
         end
     end
-    assign ReadData = dmem[dmAddress];
+    assign readData = dmem[dmAddress];
 
 endmodule

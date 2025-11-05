@@ -19,16 +19,16 @@
 //
 //////////////////////////////////////////////////////////////////////////////////
 module GRF(
-    input [4:0] ReadAddress1,
-    input [4:0] ReadAddress2,
-    input [4:0] WriteAddress,
-    input [31:0] WriteData,
+    input [4:0] readAddress1,
+    input [4:0] readAddress2,
+    input [4:0] writeAddress,
+    input [31:0] writeData,
     input clk,
     input reset,
     input RegWE,
-    input [31:0] PC,
-    output [31:0] ReadData1,
-    output [31:0] ReadData2
+    input [31:0] pc,
+    output [31:0] readData1,
+    output [31:0] readData2
     );
     reg [31:0] regs [0:31];
     integer i;
@@ -40,13 +40,13 @@ module GRF(
             end
         end
         else begin
-            if(RegWE && WriteAddress != 5'd0) begin
-                regs[WriteAddress] <= WriteData;
-                $display("@%h: $%d <= %h", PC, WriteAddress, WriteData);
+            if(RegWE && writeAddress != 5'd0) begin
+                regs[writeAddress] <= writeData;
+                $display("@%h: $%d <= %h", pc, writeAddress, writeData);
             end
         end
     end
 
-    assign ReadData1 = (ReadAddress1 == 5'd0) ? 32'b0 : regs[ReadAddress1];
-    assign ReadData2 = (ReadAddress2 == 5'd0) ? 32'b0 : regs[ReadAddress2];
+    assign readData1 = (readAddress1 == 5'd0) ? 32'b0 : regs[readAddress1];
+    assign readData2 = (readAddress2 == 5'd0) ? 32'b0 : regs[readAddress2];
 endmodule

@@ -25,15 +25,22 @@ module ALU(
     output [31:0] result,
     output branchZero
     );
-    assign branchZero = (A == B);
+    localparam ALU_add = 4'b0000;
+    localparam ALU_sub = 4'b0001;
+    localparam ALU_or = 4'b0010;
+    localparam ALU_and = 4'b0011;
+    localparam ALU_lui = 4'b0100;
+
+    assign branchZero = (A == B) && (ALUop == ALU_sub);
     reg [31:0] regResult;
+
     always @(*) begin
         case(ALUop)
-            4'b0000: regResult = A + B;
-            4'b0001: regResult = A - B;
-            4'b0010: regResult = A | B;
-            4'b0011: regResult = A & B;
-            4'b0100: regResult = { B[15:0], 16'h0000 };
+            ALU_add: regResult = A + B;
+            ALU_sub: regResult = A - B;
+            ALU_or: regResult = A | B;
+            ALU_and: regResult = A & B;
+            ALU_lui: regResult = { B[15:0], 16'h0000 };
             default: regResult = 32'h0000_0000;
         endcase
     end
