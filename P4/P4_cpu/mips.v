@@ -74,6 +74,7 @@ module mips(
                         (RegDst == 2'b01) ? rd:
                         (RegDst == 2'b10) ? 5'b11111:
                                             5'b00000;
+	wire [31:0] DMReadData;
     wire [31:0] writeData = (MemToReg) ? DMReadData : ALUresult;
     wire [31:0] readData1,readData2;
     GRF grf (
@@ -118,8 +119,8 @@ module mips(
         .reset(reset),
         .DMWE(DMWE),
         .pc(pc),
-        .Address(ALUresult),
+        .address(ALUresult),
         .writeData(readData2),
-        .ReadData(DMReadData)
-    )      
+        .readData(DMReadData)
+    );      
 endmodule
