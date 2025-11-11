@@ -105,12 +105,12 @@ module mips(
         .result(ALUresult),
         .branchZero(branchZero)
     );
+    wire NPCBranch = Branch & branchZero;
     NPC npc (
         .currentPC(pc),
         .imm16(imm16),
         .imm26(imm26),
-        .branch(Branch),
-        .zero(branchZero),
+        .branch(NPCBranch),
         .jump(Jump),
         .jrSign(Jrsign),
         .jrPC(readData1),

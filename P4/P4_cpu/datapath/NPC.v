@@ -30,13 +30,14 @@ module NPC(
     output [31:0] nextPC
     );
     reg [31:0] npc;
-    wire [3:0] npcCtrl = {branch,zero,jump,jrSign};
+    wire beqSign = branch & zero;
+    wire [2:0] npcCtrl = {beqSign,jump,jrSign};
     wire [31:0] branchOffset = {{16{imm16[15]}}, imm16} << 2;
     always @(*) begin
         case(npcCtrl)
-            4'b1100: npc = currentPC + 32'h0000_0004 + branchOffset;
-            4'b0010: npc = {currentPC[31:28],imm26,2'b00};
-            4'b0001: npc = jrPC;
+            3'b100: npc = currentPC + 32'h0000_0004 + branchOffset;
+            3'b010: npc = {currentPC[31:28],imm26,2'b00};
+            3'b001: npc = jrPC;
             default: npc = currentPC + 32'h0000_0004;
         endcase
     end

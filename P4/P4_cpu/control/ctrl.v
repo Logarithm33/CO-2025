@@ -31,7 +31,8 @@ module ctrl(
     output Jump,
     output EXTop,
     output Jrsign,
-    output [3:0] ALUop
+    output [3:0] ALUop,
+    output Newsign
     );
 
     localparam opcode_r = 6'b000000;
@@ -52,6 +53,7 @@ module ctrl(
     localparam ALU_or = 4'b0010;
     localparam ALU_and = 4'b0011;
     localparam ALU_lui = 4'b0100;
+    localparam ALU_new = 4'b0101;
 
     reg [1:0] regdst_r;
     reg regwe_r;
@@ -64,6 +66,7 @@ module ctrl(
     reg extop_r;
     reg jrsign_r;
     reg [3:0] aluop_r;
+    reg new_r;
 
     always @(*) begin
         regdst_r = 2'b00;
@@ -77,6 +80,7 @@ module ctrl(
         extop_r = 1'b0;
         jrsign_r = 1'b0;
         aluop_r = ALU_add;
+        new_r = 1'b0;
         
         case(opcode)
             opcode_r: begin
@@ -148,4 +152,5 @@ module ctrl(
     assign EXTop = extop_r;
     assign Jrsign = jrsign_r;
     assign ALUop = aluop_r;
+    assign Newsign = new_r;
 endmodule

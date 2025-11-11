@@ -30,6 +30,7 @@ module ALU(
     localparam ALU_or = 4'b0010;
     localparam ALU_and = 4'b0011;
     localparam ALU_lui = 4'b0100;
+    localparam ALU_new = 4'b0101;
 
     assign branchZero = (A == B) && (ALUop == ALU_sub);
     reg [31:0] regResult;
@@ -41,6 +42,8 @@ module ALU(
             ALU_or: regResult = A | B;
             ALU_and: regResult = A & B;
             ALU_lui: regResult = { B[15:0], 16'h0000 };
+            ALU_new: begin
+            end
             default: regResult = 32'h0000_0000;
         endcase
     end
