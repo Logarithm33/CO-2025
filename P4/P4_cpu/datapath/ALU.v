@@ -43,6 +43,7 @@ module ALU(
             ALU_and: regResult = A & B;
             ALU_lui: regResult = { B[15:0], 16'h0000 };
             ALU_new: begin
+                regResult = 32'h0000_0000;
             end
             default: regResult = 32'h0000_0000;
         endcase

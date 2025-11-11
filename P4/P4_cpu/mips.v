@@ -46,7 +46,7 @@ module mips(
     );
     wire [1:0] RegDst,ALUsrcA,ALUsrcB;
     wire [3:0] ALUop;
-    wire RegWE,DMWE,MemToReg,Branch,Jump,EXTop,Jrsign;
+    wire RegWE,DMWE,MemToReg,Branch,Jump,EXTop,Jrsign,Newsign;
     ctrl ctrl (
         .opcode(opcode),
         .func(func),
@@ -60,7 +60,8 @@ module mips(
         .Branch(Branch),
         .Jump(Jump),
         .EXTop(EXTop),
-        .Jrsign(Jrsign)
+        .Jrsign(Jrsign),
+        .Newsign(Newsign)
     );
     wire [31:0] imm32;
     EXT ext (
