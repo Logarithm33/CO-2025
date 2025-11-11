@@ -23,15 +23,13 @@ module NPC(
     input [15:0] imm16,
     input [25:0] imm26,
     input branch,
-    input zero,
     input jump,
     input jrSign,
     input [31:0] jrPC,
     output [31:0] nextPC
     );
     reg [31:0] npc;
-    wire beqSign = branch & zero;
-    wire [2:0] npcCtrl = {beqSign,jump,jrSign};
+    wire [2:0] npcCtrl = {branch,jump,jrSign};
     wire [31:0] branchOffset = {{16{imm16[15]}}, imm16} << 2;
     always @(*) begin
         case(npcCtrl)
