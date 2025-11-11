@@ -117,6 +117,7 @@ module ctrl(
 
             opcode_beq: begin
                 branch_r = 1'b1;
+                extop_r = 1'b1;
                 aluop_r = ALU_sub;
             end
 

@@ -89,7 +89,9 @@ module mips(
         .readData1(readData1),
         .readData2(readData2)
     );
-    wire [31:0] A = (ALUsrcA == 2'b00) ? readData1: pc;
+    wire [31:0] A = (ALUsrcA == 2'b00) ? readData1: 
+                    (ALUsrcA == 2'b01) ? pc:
+                                         32'h0000_0000;
     wire [31:0] B = (ALUsrcB == 2'b00) ? readData2: 
                     (ALUsrcB == 2'b01) ? imm32:
                     (ALUsrcB == 2'b10) ? 32'h0000_0004:
