@@ -1,31 +1,84 @@
 `timescale 1ns / 1ps
-//////////////////////////////////////////////////////////////////////////////////
-// Company: 
-// Engineer: 
-// 
-// Create Date:    16:46:48 11/14/2025 
-// Design Name: 
-// Module Name:    mips 
-// Project Name: 
-// Target Devices: 
-// Tool versions: 
-// Description: 
-//
-// Dependencies: 
-//
-// Revision: 
-// Revision 0.01 - File Created
-// Additional Comments: 
-//
-//////////////////////////////////////////////////////////////////////////////////
 module mips(
     input reset,
     input clk
     );
-/****** IF stage ******/
+/****** Definition ******/
+// IF stage
 reg [31:0] pcF;
 wire [31:0] pcNextF ,pcPlus4F , instrF;
 wire PCWrite;
+wire flushD;
+
+// IF/ID reg
+reg [31:0] instrD;
+reg [31:0] pcPlus4D;
+wire IFIDWrite;
+wire IFIDReset;
+
+// ID stage
+wire [5:0] opcodeD ,funcD;
+wire [4:0] rsD ,rtD ,rdD;
+wire [15:0] imm16D;
+wire [25:0] imm26D;
+wire [31:0] imm32D;
+
+wire RegWriteD,ALUsrcD,MemWriteD,MemToRegD,BranchD,JumpD,JrsignD,EXTopD;
+wire [1:0] RegDstD;
+wire [3:0] ALUopD;
+wire [31:0] readData1D,readData2D;
+
+wire [31:0] pcW;
+wire [31:0] writeDataW;
+reg [4:0] writeRegW;
+reg RegWriteW;
+
+// ID/EX reg
+wire [31:0] pcPlus8D;
+reg [31:0] readData1E,readData2E,imm32E,pcPlus4E,pcPlus8E;
+reg [4:0] rsE,rtE,rdE;
+reg [25:0] imm26E;
+
+reg [1:0] RegDstE;
+reg RegWriteE,ALUsrcE,MemWriteE,MemToRegE,BranchE,JumpE,JrsignE;
+reg [3:0] ALUopE;
+
+wire IDEXReset;
+
+//EX stage
+wire [1:0] ForwardAE,ForwardBE;
+wire [31:0] forwardData1E,forwardData2E;
+wire [31:0] srcAE,srcBE;
+wire [4:0] writeRegE;
+wire [31:0] aluResultE;
+wire EqualE;
+
+wire [31:0] branchTargetE;
+wire [31:0] jumpTargetE;
+wire [31:0] jrTargetE;
+
+// EX/MEM reg
+reg [31:0] aluResultM, writeDataM;
+reg [31:0] branchTargetM,jumpTargetM,jrTargetM;
+reg [31:0] pcPlus4M,pcPlus8M;
+reg [4:0] writeRegM;
+
+reg RegWriteM,MemWriteM,MemToRegM,BranchM,JumpM,JrsignM;
+reg EqualM;
+
+wire EXMEMReset;
+
+// MEM stage
+wire [31:0] readDataM;
+
+// MEM/WB reg
+reg MemToRegW,JumpW;
+reg [31:0] aluResultW,readDataW;
+reg [31:0] pcPlus8W;
+
+wire MEMWBReset;
+
+/****** IF stage ******/
 
 always @(posedge clk) begin
 	if(reset) pcF <= 32'h0000_3000;
@@ -34,8 +87,23 @@ always @(posedge clk) begin
 end
 
 assign pcPlus4F = pcF + 32'h0000_0004;
-assign pcNextF = pcPlus4F;//要修改
-assign PCWrite = 1'b1;//要修改
+
+assign EXMEMReset = 1'b0;
+assign MEMWBReset = 1'b0;
+assign flushD = (BranchE && EqualE) || JumpE;
+assign IFIDReset = flushD;
+
+npc u_npc (
+	.pcPlus4F(pcPlus4F),
+	.BranchE(BranchE),
+	.JumpE(JumpE),
+	.JrsignE(JrsignE),
+	.EqualE(EqualE),
+   .branchTargetE(branchTargetE),
+   .jumpTargetE(jumpTargetE),
+   .jrTargetE(jrTargetE),
+	.pcNextF(pcNextF)
+);
 
 im u_im (
 	.pcAddrF(pcF),
@@ -43,13 +111,6 @@ im u_im (
 );
 
 /****** IF/ID register ******/
-reg [31:0] instrD;
-reg [31:0] pcPlus4D;
-wire IFIDWrite;
-wire IFIDReset;
-
-assign IFIDWrite = 1'b1;//要修改
-assign IFIDReset = 1'b0;//要修改
 
 always @(posedge clk) begin
 	if(reset || IFIDReset) begin
@@ -63,11 +124,6 @@ always @(posedge clk) begin
 end
 
 /****** ID stage ******/
-wire [5:0] opcodeD ,funcD;
-wire [4:0] rsD ,rtD ,rdD;
-wire [15:0] imm16D;
-wire [25:0] imm26D;
-wire [31:0] imm32D;
 
 splitter u_splitter (
 	.instr(instrD),
@@ -79,9 +135,7 @@ splitter u_splitter (
    .imm16(imm16D),
    .imm26(imm26D)
 );
-wire RegWriteD,ALUsrcD,MemWriteD,MemToRegD,BranchD,JumpD,JrsignD,EXTopD;
-wire [1:0] RegDstD;
-wire [3:0] ALUopD;
+
 ctrl u_ctrl (
 	.opcode(opcodeD),
 	.func(funcD),
@@ -97,11 +151,6 @@ ctrl u_ctrl (
 	.ALUop(ALUopD)
 );
 
-wire [31:0] readData1D,readData2D;
-wire [31:0] pcW;
-wire [31:0] writeDataW;
-reg [4:0] writeRegW;
-reg RegWriteW;
 grf u_grf (
    .readAddress1(rsD),       
    .readAddress2(rtD),        
@@ -120,18 +169,23 @@ ext u_ext (
 	.EXTop(EXTopD),
 	.imm32(imm32D)
 );
-wire [31:0] pcPlus8D = pcPlus4D + 32'h0000_0004;
+
+stall u_stall (
+	.opcodeD(opcodeD),
+	.funcD(funcD),
+	.rsD(rsD),
+	.rtD(rtD),
+	.rsE(rsE),
+	.rtE(rtE),
+	.MemToRegE(MemToRegE),
+	.PCWrite(PCWrite),
+	.IFIDWrite(IFIDWrite),
+	.IDEXReset(IDEXReset)
+);
+
+assign pcPlus8D = pcPlus4D + 32'h0000_0004;
 
 /****** ID/EX register ******/
-reg [31:0] readData1E,readData2E,imm32E,pcPlus4E,pcPlus8E;
-reg [4:0] rsE,rtE,rdE;
-reg [25:0] imm26E;
-
-reg [1:0] RegDstE;
-reg RegWriteE,ALUsrcE,MemWriteE,MemToRegE,BranchE,JumpE,JrsignE;
-reg [3:0] ALUopE;
-
-wire IDEXReset = 1'b0;//后续修改
 
 always @(posedge clk) begin
 	if(reset || IDEXReset) begin
@@ -179,17 +233,32 @@ always @(posedge clk) begin
 end
 
 /****** EX stage ******/
-wire [31:0] srcAE,srcBE;
-assign srcAE = readData1E;
-assign srcBE = ALUsrcE ? imm32E : readData2E;
 
-wire [4:0] writeRegE;
+forward u_forward (
+	.rsE(rsE),
+	.rtE(rtE),
+	.writeRegM(writeRegM),
+	.writeRegW(writeRegW),
+	.RegWriteM(RegWriteM),
+	.RegWriteW(RegWriteW),
+	.ForwardAE(ForwardAE),
+	.ForwardBE(ForwardBE)
+);
+
+assign forwardData1E = (ForwardAE == 2'b10) ? aluResultM :
+                       (ForwardAE == 2'b01) ? writeDataW :
+                                              readData1E ;
+assign forwardData2E = (ForwardBE == 2'b10) ? aluResultM :
+                       (ForwardBE == 2'b01) ? writeDataW :
+                                              readData2E ;
+
+
+assign srcAE = forwardData1E;
+assign srcBE = ALUsrcE ? imm32E : forwardData2E;
 assign writeRegE = (RegDstE == 2'b00) ? rtE :
 						 (RegDstE == 2'b01) ? rdE :
 						 (RegDstE == 2'b10) ? 5'd31:
 						                      5'd0;
-wire [31:0] aluResultE;
-wire EqualE;
 													 
 alu u_alu (
 	.A(srcAE),
@@ -199,30 +268,18 @@ alu u_alu (
 	.Equal(EqualE)
 );
 
-wire [31:0] branchTargetE = pcPlus4E + (imm32E << 2);
-wire [31:0] jumpTargetE = { pcPlus4E[31:28],imm26E,2'b00};
-wire [31:0] jrTargetE = readData1E;
+assign branchTargetE = pcPlus4E + (imm32E << 2);
+assign jumpTargetE = { pcPlus4E[31:28],imm26E,2'b00};
+assign jrTargetE = forwardData1E;
 
 /****** EX/MEM register ******/
-reg [31:0] aluResultM, writeDataM;
-reg [31:0] branchTargetM,jumpTargetM,jrTargetM;
-reg [31:0] pcPlus4M,pcPlus8M;
-reg [4:0] writeRegM;
-
-reg RegWriteM,MemWriteM,MemToRegM,BranchM,JumpM,JrsignM;
-reg EqualM;
-
-wire EXMEMReset = 1'b0;//后续修改
 
 always @(posedge clk) begin
 	if(reset || EXMEMReset) begin
 		RegWriteM <= 1'b0;
 		MemWriteM <= 1'b0;
 		MemToRegM <= 1'b0;
-		BranchM <= 1'b0;
 		JumpM <= 1'b0;
-		JrsignM <= 1'b0;
-		EqualM <= 1'b0;
 		
 		aluResultM <= 32'b0;
 		writeDataM <= 32'b0;
@@ -237,13 +294,10 @@ always @(posedge clk) begin
 		RegWriteM <= RegWriteE;
 		MemWriteM <= MemWriteE;
 		MemToRegM <= MemToRegE;
-		BranchM <= BranchE;
 		JumpM <= JumpE;
-		JrsignM <= JrsignE;
-		EqualM <= EqualE;
 		
 		aluResultM <= aluResultE;
-		writeDataM <= readData2E;//sw 写 DM 的数据
+		writeDataM <= forwardData2E;
 		branchTargetM <= branchTargetE;
 		jumpTargetM <= jumpTargetE;
 		jrTargetM <= jrTargetE;
@@ -254,7 +308,6 @@ always @(posedge clk) begin
 end
 
 /****** MEM stage ******/
-wire [31:0] readDataM;
 
 dm u_dm (
 	.addressM(aluResultM),
@@ -267,18 +320,13 @@ dm u_dm (
 );
 
 /****** MEM/WB register ******/
-reg MemToRegW;
-reg [31:0] aluResultW,readDataW;
-reg [31:0] pcPlus8W;
-
-wire MEMWBReset = 1'b0;//后续修改
 
 always @(posedge clk) begin
     if(reset || MEMWBReset) begin
         RegWriteW <= 1'b0;
         MemToRegW <= 1'b0;
-        writeRegW <= 5'b0;
-        
+        JumpW <= 1'b0;
+		  writeRegW <= 5'b0;
         aluResultW <= 32'b0;
         readDataW <= 32'b0;
         pcPlus8W  <= 32'b0;
@@ -286,15 +334,16 @@ always @(posedge clk) begin
     else begin
         RegWriteW <= RegWriteM;
         MemToRegW <= MemToRegM;
-        writeRegW <= writeRegM;
-
+		  JumpW <= JumpM;
+        
+		  writeRegW <= writeRegM;
         aluResultW <= aluResultM;
         readDataW <= readDataM;
         pcPlus8W  <= pcPlus8M;
     end
 end
 /****** WB stage ******/
-assign writeDataW = MemToRegW ? readDataW : aluResultW;
+assign writeDataW = JumpW ? pcPlus8W : (MemToRegW ? readDataW : aluResultW);
 assign pcW = pcPlus8W - 32'h0000_0008;
 
 endmodule

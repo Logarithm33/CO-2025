@@ -1,23 +1,4 @@
 `timescale 1ns / 1ps
-//////////////////////////////////////////////////////////////////////////////////
-// Company: 
-// Engineer: 
-// 
-// Create Date:    17:31:56 11/14/2025 
-// Design Name: 
-// Module Name:    grf 
-// Project Name: 
-// Target Devices: 
-// Tool versions: 
-// Description: 
-//
-// Dependencies: 
-//
-// Revision: 
-// Revision 0.01 - File Created
-// Additional Comments: 
-//
-//////////////////////////////////////////////////////////////////////////////////
 module grf(
     input [4:0] readAddress1,
     input [4:0] readAddress2,
@@ -47,6 +28,12 @@ module grf(
         end
     end
 
-    assign readData1 = (readAddress1 == 5'd0) ? 32'b0 : regs[readAddress1];
-    assign readData2 = (readAddress2 == 5'd0) ? 32'b0 : regs[readAddress2];
+    assign readData1 = (readAddress1 == 5'd0) ? 32'b0 :
+                       (RegWrite && writeAddress != 5'd0 && writeAddress == readAddress1) ? writeData :
+                                                                                    regs[readAddress1];
+
+    assign readData2 = (readAddress2 == 5'd0) ? 32'b0 :
+                       (RegWrite && writeAddress != 5'd0 && writeAddress == readAddress2) ? writeData :
+                                                                                    regs[readAddress2];
+
 endmodule
