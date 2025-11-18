@@ -296,7 +296,7 @@ always @(posedge clk) begin
 		MemToRegM <= MemToRegE;
 		JumpM <= JumpE;
 		
-		aluResultM <= aluResultE;
+		aluResultM <= (JumpE && ~JrsignE) ? pcPlus8E :aluResultE;
 		writeDataM <= forwardData2E;
 		branchTargetM <= branchTargetE;
 		jumpTargetM <= jumpTargetE;
