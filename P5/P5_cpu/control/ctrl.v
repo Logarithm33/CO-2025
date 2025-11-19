@@ -31,6 +31,7 @@ module ctrl(
     localparam ALU_or = 4'b0010;
     localparam ALU_and = 4'b0011;
     localparam ALU_lui = 4'b0100;
+	localparam ALU_new = 4'b0101;
 	 
 	 wire isR = (opcode == opcode_r);
 	 wire isAdd = isR && (func == func_add);

@@ -3,8 +3,7 @@ module alu(
     input [31:0] A,
     input [31:0] B,
     input [3:0] ALUop,
-    output [31:0] result,
-    output Equal
+    output [31:0] result
     );
     localparam ALU_add = 4'b0000;
     localparam ALU_sub = 4'b0001;
@@ -13,7 +12,6 @@ module alu(
     localparam ALU_lui = 4'b0100;
     localparam ALU_new = 4'b0101;
 
-    assign Equal = (A == B) && (ALUop == ALU_sub);
     reg [31:0] regResult;
 
     always @(*) begin

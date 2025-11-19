@@ -6,7 +6,15 @@ module stall(
     input [4:0] rtD,
     input [4:0] rsE,
     input [4:0] rtE,
+
     input MemToRegE,
+    input RegWriteE,
+    input [4:0] writeRegE,
+
+    input MemToRegM,
+    input RegWriteM,
+    input [4:0] writeRegM,
+
     output PCWrite,
     output IFIDWrite,
     output IDEXReset
@@ -49,8 +57,14 @@ module stall(
 	 wire lwStall;
 	 assign lwStall = (MemToRegE && (rtE != 5'd0) && ((useRsD && (rsD == rtE)) || (useRtD && (rtD == rtE))));
 	 
-	 assign PCWrite = ~lwStall;
-	 assign IFIDWrite = ~lwStall;
-	 assign IDEXReset = lwStall;
+     wire branchStall;
+     assign branchStall = (isBeq || isJr) && RegWriteE && (writeRegE != 5'd0) && ((useRsD && (rsD == writeRegE)) || (useRtD && (rtD == writeRegE)));
+
+     wire exbranchStall;
+     assign exbranchStall = (isBeq || isJr) && MemToRegM && RegWriteM && (writeRegM != 5'd0) && ((useRsD && (rsD == writeRegM)) || (useRtD && (rtD == writeRegM)));
+     wire stallAll = lwStall || branchStall || exbranchStall;
+	 assign PCWrite = ~stallAll;
+	 assign IFIDWrite = ~stallAll;
+	 assign IDEXReset = stallAll;
 
 endmodule

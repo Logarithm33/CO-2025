@@ -8,7 +8,6 @@ module mips(
 reg [31:0] pcF;
 wire [31:0] pcNextF ,pcPlus4F , instrF;
 wire PCWrite;
-wire flushD;
 
 // IF/ID reg
 reg [31:0] instrD;
@@ -28,10 +27,17 @@ wire [1:0] RegDstD;
 wire [3:0] ALUopD;
 wire [31:0] readData1D,readData2D;
 
+wire [31:0] branchTargetD;
+wire [31:0] jumpTargetD;
+wire [31:0] jrTargetD;
+wire EqualD;
+
 wire [31:0] pcW;
 wire [31:0] writeDataW;
 reg [4:0] writeRegW;
 reg RegWriteW;
+
+wire [31:0] cmpSrc1D,cmpSrc2D;
 
 // ID/EX reg
 wire [31:0] pcPlus8D;
@@ -51,20 +57,12 @@ wire [31:0] forwardData1E,forwardData2E;
 wire [31:0] srcAE,srcBE;
 wire [4:0] writeRegE;
 wire [31:0] aluResultE;
-wire EqualE;
-
-wire [31:0] branchTargetE;
-wire [31:0] jumpTargetE;
-wire [31:0] jrTargetE;
 
 // EX/MEM reg
 reg [31:0] aluResultM, writeDataM;
-reg [31:0] branchTargetM,jumpTargetM,jrTargetM;
 reg [31:0] pcPlus4M,pcPlus8M;
 reg [4:0] writeRegM;
-
-reg RegWriteM,MemWriteM,MemToRegM,BranchM,JumpM,JrsignM;
-reg EqualM;
+reg RegWriteM,MemWriteM,MemToRegM,JumpM;
 
 wire EXMEMReset;
 
@@ -88,20 +86,19 @@ end
 
 assign pcPlus4F = pcF + 32'h0000_0004;
 
+assign IFIDReset = 1'b0;
 assign EXMEMReset = 1'b0;
 assign MEMWBReset = 1'b0;
-assign flushD = (BranchE && EqualE) || JumpE;
-assign IFIDReset = flushD;
 
 npc u_npc (
 	.pcPlus4F(pcPlus4F),
-	.BranchE(BranchE),
-	.JumpE(JumpE),
-	.JrsignE(JrsignE),
-	.EqualE(EqualE),
-   .branchTargetE(branchTargetE),
-   .jumpTargetE(jumpTargetE),
-   .jrTargetE(jrTargetE),
+	.BranchD(BranchD),
+	.JumpD(JumpD),
+	.JrsignD(JrsignD),
+	.EqualD(EqualD),
+    .branchTargetD(branchTargetD),
+    .jumpTargetD(jumpTargetD),
+    .jrTargetD(jrTargetD),
 	.pcNextF(pcNextF)
 );
 
@@ -170,6 +167,14 @@ ext u_ext (
 	.imm32(imm32D)
 );
 
+assign cmpSrc1D = (RegWriteM && (writeRegM != 5'd0) && (writeRegM == rsD)) ? aluResultM :
+                  (RegWriteW && (writeRegW != 5'd0) && (writeRegW == rsD)) ? writeDataW :
+                                                                             readData1D;
+
+assign cmpSrc2D = (RegWriteM && (writeRegM != 5'd0) && (writeRegM == rtD)) ? aluResultM :
+                  (RegWriteW && (writeRegW != 5'd0) && (writeRegW == rtD)) ? writeDataW :
+                                                                             readData2D;
+
 stall u_stall (
 	.opcodeD(opcodeD),
 	.funcD(funcD),
@@ -177,13 +182,25 @@ stall u_stall (
 	.rtD(rtD),
 	.rsE(rsE),
 	.rtE(rtE),
+
 	.MemToRegE(MemToRegE),
+	.RegWriteE(RegWriteE),
+	.writeRegE(writeRegE),
+
+	.MemToRegM(MemToRegM),
+	.RegWriteM(RegWriteM),
+	.writeRegM(writeRegM),
+
 	.PCWrite(PCWrite),
 	.IFIDWrite(IFIDWrite),
 	.IDEXReset(IDEXReset)
 );
 
 assign pcPlus8D = pcPlus4D + 32'h0000_0004;
+assign EqualD = (cmpSrc1D == cmpSrc2D);
+assign branchTargetD = pcPlus4D + (imm32D << 2);
+assign jumpTargetD = { pcPlus4D[31:28], imm26D, 2'b00 };
+assign jrTargetD = cmpSrc1D;
 
 /****** ID/EX register ******/
 
@@ -264,13 +281,8 @@ alu u_alu (
 	.A(srcAE),
 	.B(srcBE),
 	.ALUop(ALUopE),
-	.result(aluResultE),
-	.Equal(EqualE)
+	.result(aluResultE)
 );
-
-assign branchTargetE = pcPlus4E + (imm32E << 2);
-assign jumpTargetE = { pcPlus4E[31:28],imm26E,2'b00};
-assign jrTargetE = forwardData1E;
 
 /****** EX/MEM register ******/
 
@@ -283,9 +295,6 @@ always @(posedge clk) begin
 		
 		aluResultM <= 32'b0;
 		writeDataM <= 32'b0;
-		branchTargetM <= 32'b0;
-		jumpTargetM <= 32'b0;
-		jrTargetM <= 32'b0;
 		pcPlus4M <= 32'b0;
 		pcPlus8M <= 32'b0;
 		writeRegM <= 5'b0;
@@ -298,9 +307,6 @@ always @(posedge clk) begin
 		
 		aluResultM <= (JumpE && ~JrsignE) ? pcPlus8E :aluResultE;
 		writeDataM <= forwardData2E;
-		branchTargetM <= branchTargetE;
-		jumpTargetM <= jumpTargetE;
-		jrTargetM <= jrTargetE;
 		pcPlus4M <= pcPlus4E;
 		pcPlus8M <= pcPlus8E;
 		writeRegM <= writeRegE;
@@ -326,6 +332,7 @@ always @(posedge clk) begin
         RegWriteW <= 1'b0;
         MemToRegW <= 1'b0;
         JumpW <= 1'b0;
+		
 		  writeRegW <= 5'b0;
         aluResultW <= 32'b0;
         readDataW <= 32'b0;
