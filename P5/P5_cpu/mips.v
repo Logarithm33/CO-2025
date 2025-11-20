@@ -23,7 +23,7 @@ wire [25:0] imm26D;
 wire [31:0] imm32D;
 
 wire RegWriteD,ALUsrcD,MemWriteD,MemToRegD,BranchD,JumpD,JrsignD,EXTopD;
-wire [1:0] RegDstD;
+wire [1:0] RegDstD,TuseRsD,TuseRtD,TnewD,CmpAD,CmpBD;
 wire [3:0] ALUopD;
 wire [31:0] readData1D,readData2D;
 
@@ -55,6 +55,7 @@ wire IDEXReset;
 wire [1:0] ForwardAE,ForwardBE;
 wire [31:0] forwardData1E,forwardData2E;
 wire [31:0] srcAE,srcBE;
+reg [1:0] TnewE;
 wire [4:0] writeRegE;
 wire [31:0] aluResultE;
 
@@ -62,6 +63,7 @@ wire [31:0] aluResultE;
 reg [31:0] aluResultM, writeDataM;
 reg [31:0] pcPlus4M,pcPlus8M;
 reg [4:0] writeRegM;
+reg [1:0] TnewM;
 reg RegWriteM,MemWriteM,MemToRegM,JumpM;
 
 wire EXMEMReset;
@@ -145,7 +147,10 @@ ctrl u_ctrl (
 	.Jump(JumpD),
 	.Jrsign(JrsignD),
 	.EXTop(EXTopD),
-	.ALUop(ALUopD)
+	.ALUop(ALUopD),
+	.TuseRsD(TuseRsD),
+	.TuseRtD(TuseRtD),
+	.TnewD(TnewD)
 );
 
 grf u_grf (
@@ -167,27 +172,25 @@ ext u_ext (
 	.imm32(imm32D)
 );
 
-assign cmpSrc1D = (RegWriteM && (writeRegM != 5'd0) && (writeRegM == rsD)) ? aluResultM :
-                  (RegWriteW && (writeRegW != 5'd0) && (writeRegW == rsD)) ? writeDataW :
-                                                                             readData1D;
+assign cmpSrc1D = (CmpAD == 2'b10) ? aluResultM :
+                  (CmpAD == 2'b01) ? writeDataW :
+                                     readData1D;
 
-assign cmpSrc2D = (RegWriteM && (writeRegM != 5'd0) && (writeRegM == rtD)) ? aluResultM :
-                  (RegWriteW && (writeRegW != 5'd0) && (writeRegW == rtD)) ? writeDataW :
-                                                                             readData2D;
+assign cmpSrc2D = (CmpBD == 2'b10) ? aluResultM :
+                  (CmpBD == 2'b01) ? writeDataW :
+                                     readData2D;
 
 stall u_stall (
-	.opcodeD(opcodeD),
-	.funcD(funcD),
 	.rsD(rsD),
 	.rtD(rtD),
-	.rsE(rsE),
-	.rtE(rtE),
+	.TuseRsD(TuseRsD),
+	.TuseRtD(TuseRtD),
 
-	.MemToRegE(MemToRegE),
+	.TnewE(TnewE),
 	.RegWriteE(RegWriteE),
 	.writeRegE(writeRegE),
 
-	.MemToRegM(MemToRegM),
+	.TnewM(TnewM),
 	.RegWriteM(RegWriteM),
 	.writeRegM(writeRegM),
 
@@ -215,6 +218,7 @@ always @(posedge clk) begin
 		JumpE <= 1'b0;
 		JrsignE <= 1'b0;
 		ALUopE <= 4'b0000;
+		TnewE <= 2'b00;
 		
 		readData1E <= 32'b0;
 		readData2E <= 32'b0;
@@ -236,6 +240,7 @@ always @(posedge clk) begin
 		JumpE <= JumpD;
 		JrsignE <= JrsignD;
 		ALUopE <= ALUopD;
+		TnewE <= TnewD;
 		
 		readData1E <= readData1D;
 		readData2E <= readData2D;
@@ -254,12 +259,16 @@ end
 forward u_forward (
 	.rsE(rsE),
 	.rtE(rtE),
+	.rsD(rsD),
+	.rtD(rtD),
 	.writeRegM(writeRegM),
 	.writeRegW(writeRegW),
 	.RegWriteM(RegWriteM),
 	.RegWriteW(RegWriteW),
 	.ForwardAE(ForwardAE),
-	.ForwardBE(ForwardBE)
+	.ForwardBE(ForwardBE),
+	.CmpAD(CmpAD),
+	.CmpBD(CmpBD)
 );
 
 assign forwardData1E = (ForwardAE == 2'b10) ? aluResultM :
@@ -268,7 +277,6 @@ assign forwardData1E = (ForwardAE == 2'b10) ? aluResultM :
 assign forwardData2E = (ForwardBE == 2'b10) ? aluResultM :
                        (ForwardBE == 2'b01) ? writeDataW :
                                               readData2E ;
-
 
 assign srcAE = forwardData1E;
 assign srcBE = ALUsrcE ? imm32E : forwardData2E;
@@ -292,6 +300,7 @@ always @(posedge clk) begin
 		MemWriteM <= 1'b0;
 		MemToRegM <= 1'b0;
 		JumpM <= 1'b0;
+		TnewM <= 2'b00;
 		
 		aluResultM <= 32'b0;
 		writeDataM <= 32'b0;
@@ -304,6 +313,10 @@ always @(posedge clk) begin
 		MemWriteM <= MemWriteE;
 		MemToRegM <= MemToRegE;
 		JumpM <= JumpE;
+		if(TnewE == 2'b00) begin
+			TnewM <= 2'b00;
+		end
+		else TnewM <= TnewE - 2'b01;
 		
 		aluResultM <= (JumpE && ~JrsignE) ? pcPlus8E :aluResultE;
 		writeDataM <= forwardData2E;

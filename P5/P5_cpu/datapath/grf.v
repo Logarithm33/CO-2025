@@ -23,7 +23,7 @@ module grf(
         else begin
             if(RegWrite && writeAddress != 5'd0) begin
                 regs[writeAddress] <= writeData;
-                $display("@%h: $%d <= %h", pcW, writeAddress, writeData);
+                $display("%d@%h: $%d <= %h",$time, pcW, writeAddress, writeData);
             end
         end
     end

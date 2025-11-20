@@ -20,7 +20,7 @@ module dm(
         else begin
             if(MemWriteM) begin
                 dmem[dmAddress] <= writeDataM;
-                $display("@%h: *%h <= %h", pcM, addressM, writeDataM);
+                $display("%d@%h: *%h <= %h",$time, pcM, addressM, writeDataM);
             end
         end
     end

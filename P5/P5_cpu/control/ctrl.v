@@ -11,7 +11,10 @@ module ctrl(
     output Jump,
     output EXTop,
     output Jrsign,
-    output [3:0] ALUop
+    output [3:0] ALUop,
+	output [1:0] TuseRsD,
+	output [1:0] TuseRtD,
+	output [1:0] TnewD
     );
 	 localparam opcode_r = 6'b000000;
     localparam opcode_ori = 6'b001101;
@@ -63,4 +66,13 @@ module ctrl(
 						 (isOri) ? ALU_or :
 						 (isLui) ? ALU_lui :
 						 ALU_add;
+	assign TuseRsD = (isBeq || isJr) ? 2'b00 :
+	                 (isAdd || isSub || isOri || isLw || isSw) ? 2'b01 :
+					     2'b11;
+	assign TuseRtD = (isBeq) ? 2'b00 :
+	                 (isAdd || isSub || isSw) ? 2'b01 :
+					     2'b11;
+	assign TnewD = (isAdd || isSub || isOri || isLui || isJal) ? 2'b01:
+	               (isLw) ? 2'b10 :
+				   2'b00;
 endmodule
