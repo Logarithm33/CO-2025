@@ -72,7 +72,7 @@ wire EXMEMReset;
 wire [31:0] readDataM;
 
 // MEM/WB reg
-reg MemToRegW,JumpW;
+reg MemToRegW,JumpW,NewsignW;
 reg [31:0] aluResultW,readDataW;
 reg [31:0] pcPlus8W;
 
@@ -361,8 +361,9 @@ always @(posedge clk) begin
         RegWriteW <= 1'b0;
         MemToRegW <= 1'b0;
         JumpW <= 1'b0;
+		NewsignW <= 1'b0;
 		
-		  writeRegW <= 5'b0;
+		writeRegW <= 5'b0;
         aluResultW <= 32'b0;
         readDataW <= 32'b0;
         pcPlus8W  <= 32'b0;
@@ -370,9 +371,10 @@ always @(posedge clk) begin
     else begin
         RegWriteW <= RegWriteM;
         MemToRegW <= MemToRegM;
-		  JumpW <= JumpM;
+		JumpW <= JumpM;
+		NewsignW <= NewsignM;
         
-		  writeRegW <= writeRegM;
+		writeRegW <= writeRegM;
         aluResultW <= aluResultM;
         readDataW <= readDataM;
         pcPlus8W  <= pcPlus8M;
