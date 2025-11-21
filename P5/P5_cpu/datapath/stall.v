@@ -22,6 +22,7 @@ module stall(
     wire hazard_rtE = RegWriteE && (writeRegE != 5'd0) && (writeRegE == rtD) && (TuseRtD <TnewE);
     wire hazard_rtM = RegWriteM && (writeRegM != 5'd0) && (writeRegM == rtD) && (TuseRtD <TnewM);
     wire stallAll = hazard_rsE || hazard_rsM || hazard_rtE || hazard_rtM;
+    
     assign PCWrite = ~stallAll;
     assign IFIDWrite = ~stallAll;
     assign IDEXReset = stallAll;

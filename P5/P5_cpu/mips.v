@@ -78,6 +78,15 @@ reg [31:0] pcPlus8W;
 
 wire MEMWBReset;
 
+
+
+
+
+
+
+
+
+
 /****** IF stage ******/
 
 always @(posedge clk) begin
@@ -89,8 +98,6 @@ end
 assign pcPlus4F = pcF + 32'h0000_0004;
 
 assign IFIDReset = 1'b0;
-assign EXMEMReset = 1'b0;
-assign MEMWBReset = 1'b0;
 
 npc u_npc (
 	.pcPlus4F(pcPlus4F),
@@ -292,6 +299,8 @@ alu u_alu (
 	.result(aluResultE)
 );
 
+assign EXMEMReset = 1'b0;
+
 /****** EX/MEM register ******/
 
 always @(posedge clk) begin
@@ -337,6 +346,8 @@ dm u_dm (
 	.MemWriteM(MemWriteM),
 	.readDataM(readDataM)
 );
+
+assign MEMWBReset = 1'b0;
 
 /****** MEM/WB register ******/
 
