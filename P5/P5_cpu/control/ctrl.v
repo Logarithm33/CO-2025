@@ -11,6 +11,7 @@ module ctrl(
     output Jump,
     output EXTop,
     output Jrsign,
+	output Newsign,
     output [3:0] ALUop,
 	output [1:0] TuseRsD,
 	output [1:0] TuseRtD,

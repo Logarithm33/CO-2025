@@ -22,7 +22,7 @@ wire [15:0] imm16D;
 wire [25:0] imm26D;
 wire [31:0] imm32D;
 
-wire RegWriteD,ALUsrcD,MemWriteD,MemToRegD,BranchD,JumpD,JrsignD,EXTopD;
+wire RegWriteD,ALUsrcD,MemWriteD,MemToRegD,BranchD,JumpD,JrsignD,EXTopD,NewsignD;
 wire [1:0] RegDstD,TuseRsD,TuseRtD,TnewD,CmpAD,CmpBD;
 wire [3:0] ALUopD;
 wire [31:0] readData1D,readData2D;
@@ -46,7 +46,7 @@ reg [4:0] rsE,rtE,rdE;
 reg [25:0] imm26E;
 
 reg [1:0] RegDstE;
-reg RegWriteE,ALUsrcE,MemWriteE,MemToRegE,BranchE,JumpE,JrsignE;
+reg RegWriteE,ALUsrcE,MemWriteE,MemToRegE,BranchE,JumpE,JrsignE,NewsignE;
 reg [3:0] ALUopE;
 
 wire IDEXReset;
@@ -64,7 +64,7 @@ reg [31:0] aluResultM, writeDataM;
 reg [31:0] pcPlus4M,pcPlus8M;
 reg [4:0] writeRegM;
 reg [1:0] TnewM;
-reg RegWriteM,MemWriteM,MemToRegM,JumpM;
+reg RegWriteM,MemWriteM,MemToRegM,JumpM,NewsignM;
 
 wire EXMEMReset;
 
@@ -154,6 +154,7 @@ ctrl u_ctrl (
 	.Jump(JumpD),
 	.Jrsign(JrsignD),
 	.EXTop(EXTopD),
+	.Newsign(NewsignD),
 	.ALUop(ALUopD),
 	.TuseRsD(TuseRsD),
 	.TuseRtD(TuseRtD),
@@ -224,6 +225,7 @@ always @(posedge clk) begin
 		BranchE <= 1'b0;
 		JumpE <= 1'b0;
 		JrsignE <= 1'b0;
+		NewsignE <= 1'b0;
 		ALUopE <= 4'b0000;
 		TnewE <= 2'b00;
 		
@@ -246,6 +248,7 @@ always @(posedge clk) begin
 		BranchE <= BranchD;
 		JumpE <= JumpD;
 		JrsignE <= JrsignD;
+		NewsignE <= NewsignD;
 		ALUopE <= ALUopD;
 		TnewE <= TnewD;
 		
@@ -309,6 +312,7 @@ always @(posedge clk) begin
 		MemWriteM <= 1'b0;
 		MemToRegM <= 1'b0;
 		JumpM <= 1'b0;
+		NewsignM <= 1'b0;
 		TnewM <= 2'b00;
 		
 		aluResultM <= 32'b0;
@@ -322,6 +326,7 @@ always @(posedge clk) begin
 		MemWriteM <= MemWriteE;
 		MemToRegM <= MemToRegE;
 		JumpM <= JumpE;
+		NewsignM <= NewsignE;
 		if(TnewE == 2'b00) begin
 			TnewM <= 2'b00;
 		end
