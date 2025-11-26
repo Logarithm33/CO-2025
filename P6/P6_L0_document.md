@@ -1,4 +1,4 @@
-## P 6 用Verilog搭建流水线cpu
+## P6 用Verilog搭建流水线cpu
 ### 设计要求
 设计一个五级流水线处理器，支持add, sub, and, or, slt, sltu, lui  
 addi, andi, ori  
