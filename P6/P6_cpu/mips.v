@@ -34,8 +34,8 @@ wire [25:0] imm26D;
 wire [31:0] imm32D;
 
 wire RegWriteD,ALUsrcD,MemToRegD,BranchD,JumpD,JrsignD,EXTopD,NewsignD,MDSignD,MDStartD,HIWeD,LOWeD;
-wire [2:0] LoadTypeD;
-wire [1:0] StoreTypeD,MDopD,ResultSignD;
+wire [2:0] LoadTypeD,MDopD;
+wire [1:0] StoreTypeD,ResultSignD;
 wire [1:0] RegDstD,TuseRsD,TuseRtD,TnewD,CmpAD,CmpBD;
 wire [3:0] ALUopD;
 wire [31:0] readData1D,readData2D;
@@ -59,10 +59,10 @@ reg [31:0] readData1E,readData2E,imm32E,pcPlus4E,pcPlus8E;
 reg [4:0] rsE,rtE,rdE;
 reg [25:0] imm26E;
 
-reg [1:0] RegDstE,MDopE,ResultSignE;
+reg [1:0] RegDstE,ResultSignE;
 reg RegWriteE,ALUsrcE,MemToRegE,BranchE,JumpE,JrsignE,NewsignE,MDSignE,MDStartE,HIWeE,LOWeE;
 reg [1:0] TnewE;
-reg [2:0] LoadTypeE;
+reg [2:0] LoadTypeE,MDopE;
 reg [1:0] StoreTypeE;
 reg [3:0] ALUopE;
 

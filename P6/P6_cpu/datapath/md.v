@@ -6,7 +6,7 @@ module md(
         input start,
         input [31:0] A,
         input [31:0] B,
-        input [1:0] MDop,
+        input [2:0] MDop,
 
         input HIWe,
         input LOWe,
@@ -18,7 +18,7 @@ module md(
     );
     reg [3:0] counter;
 	 reg [31:0] A_r,B_r;
-	 reg [1:0] MDop_r;
+	 reg [2:0] MDop_r;
 	 
 always @(posedge clk) begin
     if(reset) begin
@@ -39,7 +39,7 @@ always @(posedge clk) begin
 				A_r <= A;
 				B_r <= B;
 				MDop_r <= MDop;
-            counter <= (MDop == 2'b10 || MDop == 2'b11) ? 4'd10 : 4'd5;
+            counter <= (MDop == 3'b010 || MDop == 3'b011) ? 4'd10 : 4'd5;
         end
 
         if(busy) begin
@@ -48,17 +48,17 @@ always @(posedge clk) begin
                 busy <= 1'b0;
 					 counter <= 4'b0;
                 case(MDop_r)
-                    2'b00: begin
+                    3'b000: begin
                         {HI,LO} <= $signed(A_r) * $signed(B_r);
                     end
-                    2'b01: begin
+                    3'b001: begin
                         {HI,LO} <= A_r * B_r;
                     end
-                    2'b10: begin
+                    3'b010: begin
                         LO <= $signed(A_r) / $signed(B_r);
                         HI <= $signed(A_r) % $signed(B_r);
                     end
-                    2'b11: begin
+                    3'b011: begin
                         LO <= A_r / B_r;
                         HI <= A_r % B_r;
                     end

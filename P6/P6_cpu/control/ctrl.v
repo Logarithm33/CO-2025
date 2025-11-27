@@ -16,7 +16,7 @@ module ctrl(
 	output [2:0] LoadType,
 	output [1:0] BranchType,
     output [3:0] ALUop,
-	output [1:0] MDop,
+	output [2:0] MDop,
 	output MDStart,
 	output MDSign,
 	output HIWe,
@@ -141,11 +141,11 @@ parameter MD_divu = 2'b11;
 	                    isMflo ? 2'b10 :
 						isJal ? 2'b11 :
 						2'b00;
-	assign MDop = (isMult) ? 2'b00 :
-	              (isMultu) ? 2'b01 :
-				  (isDiv) ? 2'b10 :
-				  (isDivu) ? 2'b11 :
-				  2'b00;
+	assign MDop = (isMult) ? 3'b000 :
+	              (isMultu) ? 3'b001 :
+				  (isDiv) ? 3'b010 :
+				  (isDivu) ? 3'b011 :
+				  3'b000;
 	assign MDStart = isCal_md;
 	assign MDSign = isMd;
 	assign HIWe = isMthi;
