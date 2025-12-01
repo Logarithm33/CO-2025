@@ -28,7 +28,7 @@ always @(posedge clk) begin
         busy <= 1'b0;
 		  A_r <= 32'b0;
 		  B_r <= 32'b0;
-		  MDop_r <= 2'b0;
+		  MDop_r <= 3'b0;
     end
     else begin
         if(HIWe) HI <= A;
