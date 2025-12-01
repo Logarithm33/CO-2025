@@ -160,8 +160,8 @@ parameter MD_divu = 2'b11;
 	assign LoadType = (isLh) ? 3'b100 :
 					  (isLb) ? 3'b010 :
 					  3'b000;
-	assign TuseRsD = (isJr | isBranch | isMthi | isMtlo) ? 2'b00 :
-	                 (isAddi | isAndi | isCal_r | isOri | isLoad | isStore | isCal_md) ? 2'b01 :
+	assign TuseRsD = (isJr | isBranch) ? 2'b00 :
+	                 (isAddi | isAndi | isCal_r | isOri | isLoad | isStore | isCal_md | isMthi | isMtlo) ? 2'b01 :
 					 2'b11;
 	assign TuseRtD = (isBranch) ? 2'b00 :
 	                 (isCal_r | isStore | isCal_md) ? 2'b01 :
