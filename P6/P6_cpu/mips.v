@@ -267,7 +267,7 @@ always @(posedge clk) begin
 		JrsignE <= 1'b0;
 		NewsignE <= 1'b0;
 		ALUopE <= 4'b0000;
-		MDopE <= 2'b00;
+		MDopE <= 3'b000;
 		MDSignE <= 1'b0;
 		MDStartE <= 1'b0;
 		HIWeE <= 1'b0;
