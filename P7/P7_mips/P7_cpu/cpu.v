@@ -17,7 +17,9 @@ module cpu(
     output [31:0] w_grf_wdata,
     output [31:0] w_inst_addr,
 
-	output [31:0] macroscopic_pc
+	output [31:0] macroscopic_pc,
+
+	input [5:0] HWInt
     );
 /****** Definition ******/
 // IF stage
@@ -118,7 +120,6 @@ wire ReqM;
 wire [4:0] ExcCodeM;
 wire [31:0] victimPCM = m_inst_addr;
 
-wire [5:0] HWIntM = 6'b000000;
 wire EXLResetM = EretM;
 wire Cp0WriteD,Mfc0D,SyscallD,EretD;
 reg Cp0WriteE,Mfc0E,SyscallE,EretE;
@@ -570,7 +571,7 @@ cp0 u_cp0 (
 	.victimPC(victimPCM),
 	.BDin(BDM),
 	.ExcCode(ExcCodeM),
-	.HWInt(HWIntM),
+	.HWInt(HWInt),
 	.EXLReset(EXLResetM),
 	.EPCout(epcOutM),
 	.Req(ReqM)

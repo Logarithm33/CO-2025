@@ -62,7 +62,8 @@ module cp0(
                 SR[1] <= 1'b1;
                 Cause[6:2] <= ExcCode;
                 Cause[31] <= BDin;
-                EPC <= BDin ? victimPC - 32'h0000_0004 : victimPC;
+                if(IntReq) EPC <= victimPC;
+                else EPC <= BDin ? victimPC - 32'h0000_0004 : victimPC
             end
 
             if(EXLReset) begin
