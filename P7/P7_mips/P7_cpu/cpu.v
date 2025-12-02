@@ -28,7 +28,7 @@ wire PCWriteStall,PCWrite;
 // IF/ID reg
 reg [31:0] instrD;
 reg [31:0] pcPlus4D;
-wire IFIDWriteStall,IFIDWrite;
+wire IFIDWrite;
 wire IFIDReset;
 
 // ID stage
@@ -164,7 +164,7 @@ assign instrF = i_inst_rdata;
 
 assign pcPlus4F = pcF + 32'h0000_0004;
 
-assign IFIDReset = 1'b0;
+assign IFIDReset = flushExc;
 
 npc u_npc (
 	.pcPlus4F(pcPlus4F),
@@ -297,7 +297,7 @@ stall u_stall (
 	.BusyE(BusyE),
 
 	.PCWrite(PCWriteStall),
-	.IFIDWrite(IFIDWriteStall),
+	.IFIDWrite(IFIDWrite),
 	.IDEXReset(IDEXResetStall)
 );
 assign flushExc = ReqM | EretM;
@@ -469,8 +469,8 @@ md u_md (
 	.A(srcAE),
 	.B(srcBE),
 	.MDop(MDopE),
-	.HIWe(HIWeE),
-	.LOWe(LOWeE),
+	.HIWe(HIWeE & ~ReqM),
+	.LOWe(LOWeE & ~ReqM),
 	.HI(HI),
 	.LO(LO),
 	.busy(BusyE)
@@ -587,7 +587,7 @@ be u_be(
 assign cpu_data_addr = aluResultM;
 assign cpu_data_wdata = writeDataM;
 assign m_inst_addr = pcPlus4M - 32'h0000_0004;
-assign cpu_data_byteen = AdEL_StoreM ? 4'b0000: ByteEnM;
+assign cpu_data_byteen = (AdEL_StoreM || ReqM) ? 4'b0000: ByteEnM;
 assign rawReadDataM = cpu_data_rdata;
 
 de u_de(
@@ -616,7 +616,7 @@ always @(posedge clk) begin
 		cp0ReadDataW <= 32'b0;
     end
     else begin
-        RegWriteW <= (hasExcM) ? 1'b0 :RegWriteM;
+        RegWriteW <= (hasExcM || ReqM) ? 1'b0 :RegWriteM;
         MemToRegW <= MemToRegM;
 		JumpW <= JumpM;
 		NewsignW <= NewsignM;
