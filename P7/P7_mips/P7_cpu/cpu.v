@@ -303,7 +303,6 @@ stall u_stall (
 );
 assign flushExc = ReqM | EretM;
 assign PCWrite = flushExc ? 1'b1 : PCWriteStall;
-assign IFIDWrite = flushExc ? 1'b0 : IFIDWriteStall;
 assign IDEXReset = flushExc ? 1'b1 : IDEXResetStall;
 
 cmp u_cmp (
@@ -563,7 +562,7 @@ excunit u_excunit (
 cp0 u_cp0 (
 	.clk(clk),
 	.reset(reset),
-	.Cp0Write(Cp0WriteM & ~hasExcM),
+	.Cp0Write(Cp0WriteM & ~(hasExcM | ReqM)),
 	.Cp0Address(rdM),
 	.Cp0WriteData(originDataM),
 	.Cp0ReadData(cp0ReadDataM),

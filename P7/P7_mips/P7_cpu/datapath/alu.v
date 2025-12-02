@@ -25,11 +25,11 @@ parameter ALU_sltu = 4'b0110;
         case(ALUop)
             ALU_add: begin
                 regResult = A + B;
-                ov = (As[31] == Bs[31]) && (res[31] != A[31]);
+                ov = (As[31] == Bs[31]) && (regResult[31] != A[31]);
             end
             ALU_sub: begin
                 regResult = A - B;
-                ov = (As[31] != Bs[31]) && (res[31] != As[31]);
+                ov = (As[31] != Bs[31]) && (regResult[31] != As[31]);
             end
             ALU_or: regResult = A | B;
             ALU_and: regResult = A & B;
