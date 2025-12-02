@@ -1,28 +1,28 @@
 `timescale 1ns / 1ps
 module mips(
-    input clk,                    // 时钟信号
-    input reset,                  // 同步复位信号
-    input interrupt,              // 外部中断信号
-    output [31:0] macroscopic_pc, // 宏观 PC
+    input clk,                   
+    input reset,                 
+    input interrupt,             
+    output [31:0] macroscopic_pc, 
 
-    output [31:0] i_inst_addr,    // IM 读取地址（取�PC�
-    input  [31:0] i_inst_rdata,   // IM 读取数据
+    output [31:0] i_inst_addr,    
+    input  [31:0] i_inst_rdata,   
 
-    output [31:0] m_data_addr,    // DM 读写地址
-    input  [31:0] m_data_rdata,   // DM 读取数据
-    output [31:0] m_data_wdata,   // DM 待写入数�
-    output [3 :0] m_data_byteen,  // DM 字节使能信号
+    output [31:0] m_data_addr,  
+    input  [31:0] m_data_rdata,  
+    output [31:0] m_data_wdata,  
+    output [3 :0] m_data_byteen,  
 
-    output [31:0] m_int_addr,     // 中断发生器待写入地址
-    output [3 :0] m_int_byteen,   // 中断发生器字节使能信�
+    output [31:0] m_int_addr,    
+    output [3 :0] m_int_byteen,  
 
-    output [31:0] m_inst_addr,    // M �PC
+    output [31:0] m_inst_addr,    
 
-    output w_grf_we,              // GRF 写使能信�
-    output [4 :0] w_grf_addr,     // GRF 待写入寄存器编号
-    output [31:0] w_grf_wdata,    // GRF 待写入数�
+    output w_grf_we,              
+    output [4 :0] w_grf_addr,    
+    output [31:0] w_grf_wdata,  
 
-    output [31:0] w_inst_addr     // W �PC
+    output [31:0] w_inst_addr    
 );
     wire [31:0] cpu_data_addr;
     wire [31:0] cpu_data_wdata;
