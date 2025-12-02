@@ -22,13 +22,13 @@ module cpu(
 /****** Definition ******/
 // IF stage
 reg [31:0] pcF;
-wire [31:0] pcNextF ,pcPlus4F , instrF;
-wire PCWrite;
+wire [31:0] pcNextF ,pcPlus4F , instrF,pcNextNormalF;
+wire PCWriteStall,PCWrite;
 
 // IF/ID reg
 reg [31:0] instrD;
 reg [31:0] pcPlus4D;
-wire IFIDWrite;
+wire IFIDWriteStall,IFIDWrite;
 wire IFIDReset;
 
 // ID stage
@@ -72,7 +72,7 @@ reg [2:0] LoadTypeE,MDopE;
 reg [1:0] StoreTypeE;
 reg [3:0] ALUopE;
 
-wire IDEXReset;
+wire IDEXResetStall,IDEXReset;
 
 //EX stage
 wire [1:0] ForwardAE,ForwardBE;
@@ -117,22 +117,23 @@ wire ReqM;
 
 wire [4:0] ExcCodeM;
 wire [31:0] victimPCM = m_inst_addr;
-wire BDinM = 1'b0;
 
 wire [5:0] HWIntM = 6'b000000;
-wire EXLResetM = EretW;
+wire EXLResetM = EretM;
 wire Cp0WriteD,Mfc0D,SyscallD,EretD;
 reg Cp0WriteE,Mfc0E,SyscallE,EretE;
 reg Cp0WriteM,Mfc0M,SyscallM,EretM;
-reg Mfc0W,EretW;
+reg Mfc0W;
 
 //exc 
-wire AdELpcD,AdELloadM,RID;
+wire AdELpcD,RID;
 reg AdELpcE,AdELpcM,RIE,RIM;
 wire OverflowE;
 reg OverflowM;
 wire OverflowEnD;
 reg OverflowEnE,OverflowEnM;
+wire hasExcM;
+reg BDF,BDD,BDE,BDM;
 
 
 
@@ -143,9 +144,19 @@ reg OverflowEnE,OverflowEnM;
 /****** IF stage ******/
 
 always @(posedge clk) begin
-	if(reset) pcF <= 32'h0000_3000;
-	else if(PCWrite) pcF <= pcNextF;
-	else pcF <= pcF;
+	if(reset) begin
+		pcF <= 32'h0000_3000;
+		BDF <= 1'b0;
+	end
+	else if(PCWrite) begin
+		pcF <= pcNextF;
+		if(flushExc) begin
+			BDF <= 1'b0;
+		end
+		else begin
+			BDF <= BranchD | JumpD;
+		end
+	end
 end
 
 assign i_inst_addr = pcF;
@@ -164,8 +175,12 @@ npc u_npc (
     .branchTargetD(branchTargetD),
     .jumpTargetD(jumpTargetD),
     .jrTargetD(jrTargetD),
-	.pcNextF(pcNextF)
+	.pcNextF(pcNextNormalF)
 );
+
+assign pcNextF = ReqM ? 32'h0000_4180 :
+                 EretM ? epcOutM :
+				 pcNextNormalF;
 
 /****** IF/ID register ******/
 
@@ -173,10 +188,12 @@ always @(posedge clk) begin
 	if(reset || IFIDReset) begin
 		pcPlus4D <= 32'd0;
 		instrD <= 32'd0;
+		BDD <= 1'b0;
 	end
 	else if(IFIDWrite) begin
 		pcPlus4D <= pcPlus4F;
 		instrD <= instrF;
+		BDD <= BDF;
 	end
 end
 
@@ -279,10 +296,14 @@ stall u_stall (
 	.StartE(MDStartE),
 	.BusyE(BusyE),
 
-	.PCWrite(PCWrite),
-	.IFIDWrite(IFIDWrite),
-	.IDEXReset(IDEXReset)
+	.PCWrite(PCWriteStall),
+	.IFIDWrite(IFIDWriteStall),
+	.IDEXReset(IDEXResetStall)
 );
+assign flushExc = ReqM | EretM;
+assign PCWrite = flushExc ? 1'b1 : PCWriteStall;
+assign IFIDWrite = flushExc ? 1'b0 : IFIDWriteStall;
+assign IDEXReset = flushExc ? 1'b1 : IDEXResetStall;
 
 cmp u_cmp (
 	.cmpSrc1D(cmpSrc1D),
@@ -325,6 +346,7 @@ always @(posedge clk) begin
 		OverflowEnE <= 1'b0;
 		RIE <= 1'b0;
 		AdELpcE <= 1'b0;
+		BDE <= 1'b0;
 		
 		readData1E <= 32'b0;
 		readData2E <= 32'b0;
@@ -362,6 +384,7 @@ always @(posedge clk) begin
 		OverflowEnE <= OverflowEnD;
 		RIE <= RID;
 		AdELpcE <= AdELpcD;
+		BDE <= BDD;
 		
 		readData1E <= readData1D;
 		readData2E <= readData2D;
@@ -372,6 +395,31 @@ always @(posedge clk) begin
 		rtE <= rtD;
 		rdE <= rdD;
 		imm26E <= imm26D;
+		if(AdELpcD || RID) begin
+			RegDstE <= 2'b00;
+			RegWriteE <= 1'b0;
+			ALUsrcE <= 1'b0;
+			MemToRegE <= 1'b0;
+			BranchE <= 1'b0;
+			JumpE <= 1'b0;
+			JrsignE <= 1'b0;
+			NewsignE <= 1'b0;
+			ALUopE <= 4'b0000;
+			MDopE <= 3'b000;
+			MDSignE <= 1'b0;
+			MDStartE <= 1'b0;
+			HIWeE <= 1'b0;
+			LOWeE <= 1'b0;
+			ResultSignE <= 2'b00;
+			LoadTypeE <= 3'b000;
+			StoreTypeE <= 2'b00;
+			TnewE <= 2'b00;
+			Cp0WriteE <= 1'b0;
+			EretE <= 1'b0;
+			SyscallE <= 1'b0;
+			Mfc0E <= 1'b0;
+			OverflowEnE <= 1'b0;
+		end
 	end
 end
 
@@ -417,7 +465,7 @@ alu u_alu (
 md u_md (
 	.clk(clk),
 	.reset(reset),
-	.start(MDStartE),
+	.start(MDStartE & ~ReqM),
 	.A(srcAE),
 	.B(srcBE),
 	.MDop(MDopE),
@@ -432,7 +480,7 @@ assign finalResultE = (ResultSignE == 2'b01) ? HI :
                       (ResultSignE == 2'b10) ? LO :
 					  (ResultSignE == 2'b11) ? pcPlus8E :
 					  aluResultE;
-assign EXMEMReset = 1'b0;
+assign EXMEMReset = ReqM;
 
 /****** EX/MEM register ******/
 
@@ -454,6 +502,7 @@ always @(posedge clk) begin
 		OverflowM <= 1'b0;
 		OverflowEnM <= 1'b0;
 		RIM <= 1'b0;
+		BDM <= 1'b0;
 		
 		aluResultM <= 32'b0;
 		originDataM <= 32'b0;
@@ -481,6 +530,7 @@ always @(posedge clk) begin
 		OverflowM <= OverflowE;
 		OverflowEnM <= OverflowEnE;
 		RIM <= RIE;
+		BDM <= BDE;
 		
 		aluResultM <= finalResultE;
 		originDataM <= forwardData2E;
@@ -491,42 +541,34 @@ always @(posedge clk) begin
 end
 
 /****** MEM stage ******/
-wire OvExcM = (OverflowEnM & OverflowM);
+excunit u_excunit (
+    .AdELpcM(AdELpcM),
+    .OverflowM(OverflowM),
+    .OverflowEnM(OverflowEnM),
+    .SyscallM(SyscallM),
+    .RIM(RIM),
 
-wire isLwM = (MemToRegM) & (LoadTypeM == 3'b000);
-wire isLhM = (MemToRegM) & (LoadTypeM == 3'b100);
-wire isLbM = (MemToRegM) & (LoadTypeM == 3'b010);
+    .MemToRegM(MemToRegM),
+    .LoadTypeM(LoadTypeM),
+    .StoreTypeM(StoreTypeM),
+    .aluResultM(aluResultM),
 
-wire unalignedLoadM = (isLwM && (aluResultM[1:0] != 2'b00)) || (isLhM && (aluResultM[0] != 1'b0));
-wire addOvLoadM = (MemToRegM) & OverflowM;
+    .ExcCodeM(ExcCodeM),
+	.AdEL_LoadM(AdEL_LoadM),
+	.AdEL_StoreM(AdEL_StoreM),
+    .hasExcM(hasExcM)
+);
 
-wire AdEL_LoadM = ((isLbM | isLwM | isLhM) && (unalignedLoadM || addOvLoadM));
-
-wire isSwM = (StoreTypeM == 2'b01);
-wire isShM = (StoreTypeM == 2'b10);
-wire isSbM = (StoreTypeM == 2'b11);
-
-wire unalignedStoreM = (isSwM && (aluResultM[1:0] != 2'b00)) || (isShM && (aluResultM[0] != 1'b0));
-wire addOvStoreM = (isSbM | isSwM | isShM) && OverflowM;
-
-wire AdEL_StoreM = ((isSbM | isSwM | isShM) && (unalignedStoreM || addOvStoreM));
-assign ExcCodeM = (RIM) ? 5'd10 :
-                  (AdELpcM) ? 5'd4 :
-				  (OvExcM) ? 5'd12 :
-				  (AdEL_LoadM) ? 5'd4 :
-				  (AdEL_StoreM) ? 5'd5 :
-				  (SyscallM) ? 5'd8 :
-				  5'd0;
 cp0 u_cp0 (
 	.clk(clk),
 	.reset(reset),
-	.Cp0Write(Cp0WriteM),
+	.Cp0Write(Cp0WriteM & ~hasExcM),
 	.Cp0Address(rdM),
 	.Cp0WriteData(originDataM),
 	.Cp0ReadData(cp0ReadDataM),
 
 	.victimPC(victimPCM),
-	.BDin(BDinM),
+	.BDin(BDM),
 	.ExcCode(ExcCodeM),
 	.HWInt(HWIntM),
 	.EXLReset(EXLResetM),
@@ -545,7 +587,7 @@ be u_be(
 assign cpu_data_addr = aluResultM;
 assign cpu_data_wdata = writeDataM;
 assign m_inst_addr = pcPlus4M - 32'h0000_0004;
-assign cpu_data_byteen = ByteEnM;
+assign cpu_data_byteen = AdEL_StoreM ? 4'b0000: ByteEnM;
 assign rawReadDataM = cpu_data_rdata;
 
 de u_de(
@@ -566,7 +608,6 @@ always @(posedge clk) begin
         JumpW <= 1'b0;
 		NewsignW <= 1'b0;
 		Mfc0W <= 1'b0;
-		EretW <= 1'b0;
 		
 		writeRegW <= 5'b0;
         aluResultW <= 32'b0;
@@ -575,16 +616,15 @@ always @(posedge clk) begin
 		cp0ReadDataW <= 32'b0;
     end
     else begin
-        RegWriteW <= RegWriteM;
+        RegWriteW <= (hasExcM) ? 1'b0 :RegWriteM;
         MemToRegW <= MemToRegM;
 		JumpW <= JumpM;
 		NewsignW <= NewsignM;
 		Mfc0W <= Mfc0M;
-		EretW <= EretM;
         
 		writeRegW <= writeRegM;
         aluResultW <= aluResultM;
-        readDataW <= readDataM;
+        readDataW <= (AdEL_LoadM) ? 32'b0 :readDataM;
         pcPlus8W  <= pcPlus8M;
 		cp0ReadDataW <= cp0ReadDataM;
     end
@@ -599,5 +639,5 @@ assign w_grf_addr = writeRegW;
 assign w_grf_wdata = writeDataW;
 assign w_inst_addr = pcW;
 
-assign macroscopic_pc = pcPlus4D - 32'h0000_0004;
+assign macroscopic_pc = pcPlus4M- 32'h0000_0004;
 endmodule

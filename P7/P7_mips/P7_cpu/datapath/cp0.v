@@ -25,7 +25,7 @@ module cp0(
     
     wire [5:0] IP = Cause[15:10];
 
-    wire IntReq = (|(HWInt & IM)) & IE & ~EXL;
+    wire IntReq = (|(IP & IM)) & IE & ~EXL;
     wire ExcReq = (ExcCode != 5'd0);
     wire Enter = ~EXL & (IntReq | ExcReq);
     assign Req = Enter;
@@ -60,9 +60,9 @@ module cp0(
 
             if(Enter) begin
                 SR[1] <= 1'b1;
-                EPC <= victimPC;
                 Cause[6:2] <= ExcCode;
                 Cause[31] <= BDin;
+                EPC <= BDin ? victimPC - 32'h0000_0004 : victimPC;
             end
 
             if(EXLReset) begin
