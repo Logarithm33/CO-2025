@@ -13,12 +13,12 @@ module bridge(
         output [31:2] TC0_addr,
         output TC0_we,
         output [31:0] TC0_Din,
-        input [31:0] TC0_Dcout,
+        input [31:0] TC0_Dout,
 
         output [31:2] TC1_addr,
         output TC1_we,
         output [31:0] TC1_Din,
-        input [31:0] TC1_Dcout,
+        input [31:0] TC1_Dout,
 
         output [31:0] m_int_addr,
         output [3:0] m_int_byteen
@@ -51,6 +51,6 @@ module bridge(
     assign m_int_byteen = hitINT ? cpu_data_byteen : 4'b0000;
 
     assign cpu_data_rdata = hitDM ? dm_data_rdata :
-                            hitTC0 ? TC0_Dcout :
-                            hitTC1 ? TC1_Dcout : 32'b0;
+                            hitTC0 ? TC0_Dout :
+                            hitTC1 ? TC1_Dout : 32'b0;
 endmodule

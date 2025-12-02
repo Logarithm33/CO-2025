@@ -190,10 +190,11 @@ parameter MD_divu = 2'b11;
 	                 (isAddi | isAndi | isCal_r | isOri | isLoad | isStore | isCal_md | isMthi | isMtlo) ? 2'b01 :
 					 2'b11;
 	assign TuseRtD = (isBranch) ? 2'b00 :
-	                 (isCal_r | isStore | isCal_md | Mtc0) ? 2'b01 :
+	                 (isCal_r | isStore | isCal_md) ? 2'b01 :
+					 (Mtc0) ? 2'b10 :
 					 2'b11;
-	assign TnewD = (isCal_i | isCal_r | isJal | isMfhi | isMflo | Mfc0) ? 2'b01:
-	               (isLoad) ? 2'b10 :
+	assign TnewD = (isCal_i | isCal_r | isJal | isMfhi | isMflo) ? 2'b01:
+	               (isLoad | Mfc0) ? 2'b10 :
 				   2'b00;
 	assign RI = ~(isNop | isAdd | isSub | isAnd | isOr | isSlt | isSltu | 
 	              isAddi | isAndi | isOri | isLui |

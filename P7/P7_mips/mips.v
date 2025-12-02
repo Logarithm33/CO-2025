@@ -74,10 +74,10 @@ module mips(
         .cpu_data_byteen(cpu_data_byteen),
         .cpu_data_rdata(cpu_data_rdata),
 
-        .m_data_addr(m_data_addr),
-        .m_data_wdata(m_data_wdata),
-        .m_data_byteen(m_data_byteen),
-        .m_data_rdata(m_data_rdata),
+        .dm_data_addr(m_data_addr),
+        .dm_data_wdata(m_data_wdata),
+        .dm_data_byteen(m_data_byteen),
+        .dm_data_rdata(m_data_rdata),
 
         .TC0_addr(TC0_addr),
         .TC0_we(TC0_we),

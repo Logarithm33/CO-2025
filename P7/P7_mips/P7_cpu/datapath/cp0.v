@@ -47,6 +47,7 @@ module cp0(
         end
         else begin
             Cause[15:10] <= HWInt;
+
             if(Cp0Write) begin
                 case(Cp0Address)
                     5'd12: begin
@@ -60,10 +61,17 @@ module cp0(
 
             if(Enter) begin
                 SR[1] <= 1'b1;
-                Cause[6:2] <= ExcCode;
-                Cause[31] <= BDin;
-                if(IntReq) EPC <= victimPC;
-                else EPC <= BDin ? victimPC - 32'h0000_0004 : victimPC;
+                
+                if(IntReq) begin
+                    Cause[6:2] <= 5'd0;
+                    Cause[31] <= 1'b0;
+                    EPC <= victimPC;
+                end
+                else begin
+                    Cause[6:2] <= ExcCode;
+                    Cause[31] <= BDin;
+                    EPC <= BDin ? (victimPC - 32'h0000_0004) : victimPC;
+                end
             end
 
             if(EXLReset) begin
