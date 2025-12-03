@@ -129,6 +129,16 @@ RegWriteW和readDataW与bridge外连线同理，防止异常指令修改GRF
 特殊说明，课程要求发生取指异常或 RI 异常后视为 nop 直至提交到 CP0，因此在D级检测到取指异常或RI时，在IDEX中清空会影响外设的控制信号，保留异常信号(RI,AdELpc,BD),不清空BD是因为如果 该异常指令为延迟槽指令 且被阻塞时产生中断，那么此时的 nop 没有流水延迟槽标记，那么 EPC 就会被设置错误的值  
 同时在ReqM置1时也必须设置IDEX寄存器不清空BDE保证BD向下流水
 
+#### 流水寄存器复位清空分类
+由于对于复位信号具有reset>req>stall的优先级，因此对于每一级流水线寄存器，均有复位顺序  
+|层级|响应信号|操作|
+|:---:|:---:|:---:|
+|PC寄存器|reset <br> req <br> stall|复位至32'h0000_3000 <br> 根据req方式跳转 <br> 冻结|
+|IFID寄存器|reset <br> req <br> stall|复位 <br> 复位 <br> 冻结|
+|IDEX寄存器|reset <br> req <br> stall|复位 <br> 复位 <br> PC和BD继续流水|
+|EXMEM寄存器|reset <br> req|复位 <br> 复位|
+|MEMWB寄存器|reset|复位|
+
 ## 系统桥及计时器
 系统桥相当于CPU与外设(DM,CT0,CT1,中断发生器)连接的通道
 |信号|方向|说明|

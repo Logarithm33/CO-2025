@@ -95,8 +95,6 @@ reg RegWriteM,MemToRegM,JumpM,NewsignM;
 reg [2:0] LoadTypeM;
 reg [1:0] StoreTypeM;
 
-wire EXMEMReset;
-
 // MEM stage
 wire [31:0] readDataM;
 wire [31:0] rawReadDataM;
@@ -108,8 +106,6 @@ reg MemToRegW,JumpW,NewsignW;
 reg [31:0] aluResultW,readDataW;
 reg [31:0] pcPlus8W;
 reg [31:0] cp0ReadDataW;
-
-wire MEMWBReset;
 
 // Cp0
 wire [31:0] cp0ReadDataM;
@@ -161,7 +157,6 @@ assign instrF = i_inst_rdata;
 
 assign pcPlus4F = pcF + 32'h0000_0004;
 assign AdELpcF = ((pcF[1:0] != 2'b00) || (pcF < 32'h0000_3000) || (pcF > 32'h0000_6fff)) && !EretD;
-assign IFIDReset = flushExc;
 
 npc u_npc (
 	.pcPlus4F(pcPlus4F),
@@ -182,8 +177,8 @@ assign pcNextF = ReqM ? 32'h0000_4180 :
 /****** IF/ID register ******/
 
 always @(posedge clk) begin
-	if(reset | IFIDReset) begin
-		pcPlus4D <= 32'b0;
+	if(reset | flushExc) begin
+		pcPlus4D <= 32'h0000_3004;
 		instrD <= 32'd0;
 		BDD <= 1'b0;
 		AdELpcD <= 1'b0;
@@ -339,14 +334,20 @@ always @(posedge clk) begin
 		OverflowEnE <= 1'b0;
 		RIE <= 1'b0;
 		AdELpcE <= 1'b0;
-		if(flushExc) BDE <= BDD;
-		else BDE <= 1'b0;
 		
 		readData1E <= 32'b0;
 		readData2E <= 32'b0;
 		imm32E <= 32'b0;
-		pcPlus4E <= 32'b0;
-		pcPlus8E <= 32'b0;
+		if(reset | flushExc) begin
+			pcPlus4E <= 32'h0000_3004;
+			pcPlus8E <= 32'h0000_3008;
+			BDE <= 1'b0;
+		end
+		else begin
+			pcPlus4E <= pcPlus4D;
+			pcPlus8E <= pcPlus8D;
+			BDE <= BDD;
+		end
 		rsE <= 5'b0;
 		rtE <= 5'b0;
 		rdE <= 5'b0;
@@ -474,12 +475,11 @@ assign finalResultE = (ResultSignE == 2'b01) ? HI :
                       (ResultSignE == 2'b10) ? LO :
 					  (ResultSignE == 2'b11) ? pcPlus8E :
 					  aluResultE;
-assign EXMEMReset = flushExc;
 
 /****** EX/MEM register ******/
 
 always @(posedge clk) begin
-	if(reset | EXMEMReset) begin
+	if(reset | flushExc) begin
 		RegWriteM <= 1'b0;
 		MemToRegM <= 1'b0;
 		JumpM <= 1'b0;
@@ -496,12 +496,12 @@ always @(posedge clk) begin
 		OverflowM <= 1'b0;
 		OverflowEnM <= 1'b0;
 		RIM <= 1'b0;
-		BDM <= 1'b0;
 		
 		aluResultM <= 32'b0;
 		originDataM <= 32'b0;
-		pcPlus4M <= 32'b0;
-		pcPlus8M <= 32'b0;
+		pcPlus4M <= 32'h0000_3004;
+		pcPlus8M <= 32'h0000_3008;
+		BDM <= 1'b0;
 		writeRegM <= 5'b0;
 	end
 	else begin
@@ -588,12 +588,10 @@ de u_de(
 	.readDataM(readDataM)
 );
 
-assign MEMWBReset = 1'b0;
-
 /****** MEM/WB register ******/
 
 always @(posedge clk) begin
-    if(reset || MEMWBReset) begin
+    if(reset) begin
         RegWriteW <= 1'b0;
         MemToRegW <= 1'b0;
         JumpW <= 1'b0;
