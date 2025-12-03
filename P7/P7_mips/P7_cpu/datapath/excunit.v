@@ -43,10 +43,10 @@ module excunit(
     wire unalignedStoreM = (isSwM && (aluResultM[1:0] != 2'b00)) || (isShM && (aluResultM[0] != 1'b0));
     wire StoreTimerSizeErrorM = (isShM | isSbM) & hitTimer;
     wire StoreCountErrorM = (isSwM | isShM | isSbM) & hitTimer & isCountRegM;
-    wire TimerStoreErrorM = StoreTimerSizeErrorM | StoreCountErrorM;
+    wire StoreTimeErrorM = StoreTimerSizeErrorM | StoreCountErrorM;
     wire addOvStoreM = (isSbM | isSwM | isShM) && OverflowM;
 
-    assign AdEL_StoreM = ((isSbM | isSwM | isShM) && (unalignedStoreM || addOvStoreM || ErrStoreM || TimerStoreErrorM));
+    assign AdEL_StoreM = ((isSbM | isSwM | isShM) && (unalignedStoreM || addOvStoreM || ErrStoreM || StoreTimeErrorM));
     assign ExcCodeM = (AdELpcM) ? 5'd4 :
 				  (RIM) ? 5'd10 :
 				  (OvExcM) ? 5'd12 :

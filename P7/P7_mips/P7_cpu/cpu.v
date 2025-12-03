@@ -25,7 +25,7 @@ module cpu(
 // IF stage
 reg [31:0] pcF;
 wire [31:0] pcNextF ,pcPlus4F , instrF,pcNextNormalF;
-wire PCWriteStall,PCWrite;
+wire PCWrite;
 
 // IF/ID reg
 reg [31:0] instrD;
@@ -34,7 +34,6 @@ wire IFIDWrite;
 wire IFIDReset;
 
 // ID stage
-wire [31:0] pcD;
 wire [5:0] opcodeD ,funcD;
 wire [4:0] rsD ,rtD ,rdD;
 wire [15:0] imm16D;
@@ -74,7 +73,7 @@ reg [2:0] LoadTypeE,MDopE;
 reg [1:0] StoreTypeE;
 reg [3:0] ALUopE;
 
-wire IDEXResetStall,IDEXReset;
+wire IDEXReset;
 
 //EX stage
 wire [1:0] ForwardAE,ForwardBE;
@@ -134,7 +133,8 @@ reg OverflowM;
 wire OverflowEnD;
 reg OverflowEnE,OverflowEnM;
 reg BDF,BDD,BDE,BDM;
-
+wire flushExc;
+assign flushExc = ReqM | EretM;
 
 
 
@@ -145,7 +145,7 @@ always @(posedge clk) begin
 		pcF <= 32'h0000_3000;
 		BDF <= 1'b0;
 	end
-	else if(PCWrite) begin
+	else if(PCWrite | flushExc) begin
 		pcF <= pcNextF;
 		if(flushExc) begin
 			BDF <= 1'b0;
@@ -182,7 +182,7 @@ assign pcNextF = ReqM ? 32'h0000_4180 :
 /****** IF/ID register ******/
 
 always @(posedge clk) begin
-	if(reset || IFIDReset) begin
+	if(reset | IFIDReset) begin
 		pcPlus4D <= 32'b0;
 		instrD <= 32'd0;
 		BDD <= 1'b0;
@@ -293,13 +293,10 @@ stall u_stall (
 	.StartE(MDStartE),
 	.BusyE(BusyE),
 
-	.PCWrite(PCWriteStall),
+	.PCWrite(PCWrite),
 	.IFIDWrite(IFIDWrite),
-	.IDEXReset(IDEXResetStall)
+	.IDEXReset(IDEXReset)
 );
-assign flushExc = ReqM | EretM;
-assign PCWrite = flushExc | PCWriteStall;
-assign IDEXReset = flushExc | IDEXResetStall;
 
 cmp u_cmp (
 	.cmpSrc1D(cmpSrc1D),
@@ -316,7 +313,7 @@ assign jrTargetD = cmpSrc1D;
 /****** ID/EX register ******/
 
 always @(posedge clk) begin
-	if(reset || IDEXReset) begin
+	if(reset | IDEXReset | flushExc) begin
 		RegDstE <= 2'b00;
 		RegWriteE <= 1'b0;
 		ALUsrcE <= 1'b0;
@@ -342,7 +339,8 @@ always @(posedge clk) begin
 		OverflowEnE <= 1'b0;
 		RIE <= 1'b0;
 		AdELpcE <= 1'b0;
-		BDE <= 1'b0;
+		if(flushExc) BDE <= BDD;
+		else BDE <= 1'b0;
 		
 		readData1E <= 32'b0;
 		readData2E <= 32'b0;
@@ -481,7 +479,7 @@ assign EXMEMReset = flushExc;
 /****** EX/MEM register ******/
 
 always @(posedge clk) begin
-	if(reset || EXMEMReset) begin
+	if(reset | EXMEMReset) begin
 		RegWriteM <= 1'b0;
 		MemToRegM <= 1'b0;
 		JumpM <= 1'b0;
