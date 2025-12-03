@@ -99,7 +99,7 @@ reg [1:0] StoreTypeM;
 wire EXMEMReset;
 
 // MEM stage
-wire [31:0] readDataM,forwardDataM;
+wire [31:0] readDataM;
 wire [31:0] rawReadDataM;
 wire [31:0] writeDataM;
 wire [3:0] ByteEnM;
@@ -127,8 +127,8 @@ reg Cp0WriteM,Mfc0M,SyscallM,EretM;
 reg Mfc0W;
 
 //exc 
-wire AdELpcD,RID;
-reg AdELpcE,AdELpcM,RIE,RIM;
+wire AdELpcF,RID;
+reg AdELpcE,AdELpcM,AdELpcD,RIE,RIM;
 wire OverflowE;
 reg OverflowM;
 wire OverflowEnD;
@@ -165,7 +165,7 @@ assign i_inst_addr = pcF;
 assign instrF = i_inst_rdata;
 
 assign pcPlus4F = pcF + 32'h0000_0004;
-
+assign AdELpcF = ((pcF[1:0] != 2'b00) || (pcF < 32'h0000_3000) || (pcF > 32'h0000_6fff)) && !EretD;
 assign IFIDReset = flushExc;
 
 npc u_npc (
@@ -191,18 +191,17 @@ always @(posedge clk) begin
 		pcPlus4D <= 32'b0;
 		instrD <= 32'd0;
 		BDD <= 1'b0;
+		AdELpcD <= 1'b0;
 	end
 	else if(IFIDWrite) begin
 		pcPlus4D <= pcPlus4F;
 		instrD <= instrF;
 		BDD <= BDF;
+		AdELpcD <= AdELpcF;
 	end
 end
 
 /****** ID stage ******/
-assign pcD = pcPlus4D - 32'h0000_0004;
-assign pcValidD = (pcPlus4D != 32'b0);
-assign AdELpcD = ((pcD[1:0] != 2'b00) || (pcD < 32'h0000_3000) || (pcD > 32'h0000_6fff)) & pcValidD;
 
 splitter u_splitter (
 	.instr(instrD),
@@ -273,11 +272,11 @@ ext u_ext (
 	.imm32(imm32D)
 );
 
-assign cmpSrc1D = (CmpAD == 2'b10) ? forwardDataM :
+assign cmpSrc1D = (CmpAD == 2'b10) ? aluResultM :
                   (CmpAD == 2'b01) ? writeDataW :
                                      readData1D;
 
-assign cmpSrc2D = (CmpBD == 2'b10) ? forwardDataM :
+assign cmpSrc2D = (CmpBD == 2'b10) ? aluResultM :
                   (CmpBD == 2'b01) ? writeDataW :
                                      readData2D;
 
@@ -305,7 +304,7 @@ stall u_stall (
 );
 assign flushExc = ReqM | EretM;
 assign PCWrite = flushExc | PCWriteStall;
-assign IDEXReset = flushExc ? 1'b1 : IDEXResetStall;
+assign IDEXReset = flushExc | IDEXResetStall;
 
 cmp u_cmp (
 	.cmpSrc1D(cmpSrc1D),
@@ -442,10 +441,10 @@ forward u_forward (
 	.CmpBD(CmpBD)
 );
 
-assign forwardData1E = (ForwardAE == 2'b10) ? forwardDataM :
+assign forwardData1E = (ForwardAE == 2'b10) ? aluResultM :
                        (ForwardAE == 2'b01) ? writeDataW :
                                               readData1E ;
-assign forwardData2E = (ForwardBE == 2'b10) ? forwardDataM :
+assign forwardData2E = (ForwardBE == 2'b10) ? aluResultM :
                        (ForwardBE == 2'b01) ? writeDataW :
                                               readData2E ;
 
@@ -482,7 +481,7 @@ assign finalResultE = (ResultSignE == 2'b01) ? HI :
                       (ResultSignE == 2'b10) ? LO :
 					  (ResultSignE == 2'b11) ? pcPlus8E :
 					  aluResultE;
-assign EXMEMReset = ReqM;
+assign EXMEMReset = flushExc;
 
 /****** EX/MEM register ******/
 
@@ -564,7 +563,7 @@ excunit u_excunit (
 cp0 u_cp0 (
 	.clk(clk),
 	.reset(reset),
-	.Cp0Write(Cp0WriteM & ~(hasExcM | ReqM)),
+	.Cp0Write(Cp0WriteM & ~(flushExc)),
 	.Cp0Address(rdM),
 	.Cp0WriteData(originDataM),
 	.Cp0ReadData(cp0ReadDataM),
@@ -599,7 +598,6 @@ de u_de(
 	.readDataM(readDataM)
 );
 
-assign forwardDataM = Mfc0M ? cp0ReadDataM : aluResultM;
 assign MEMWBReset = 1'b0;
 
 /****** MEM/WB register ******/
@@ -633,7 +631,7 @@ always @(posedge clk) begin
     end
 end
 /****** WB stage ******/
-wire [31:0] normalWriteDataW =MemToRegW ? readDataW : aluResultW;
+wire [31:0] normalWriteDataW = MemToRegW ? readDataW : aluResultW;
 assign writeDataW = Mfc0W ? cp0ReadDataW : normalWriteDataW;
 assign pcW = pcPlus8W - 32'h0000_0008;
 

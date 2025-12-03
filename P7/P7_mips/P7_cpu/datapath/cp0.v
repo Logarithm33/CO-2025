@@ -18,16 +18,16 @@ module cp0(
     reg [31:0] Cause; //13
     reg [31:0] EPC; //14
 
-    assign EPCout = EPC;
+    assign EPCout = {EPC[31:2],2'b00};
     wire [5:0] IM = SR[15:10];
     wire EXL = SR[1];
     wire IE = SR[0];
     
     wire [5:0] IP = Cause[15:10];
 
-    wire IntReq = (|(IP & IM)) & IE & ~EXL;
-    wire ExcReq = (ExcCode != 5'd0);
-    wire Enter = ~EXL & (IntReq | ExcReq);
+    wire IntReq = (|(HWInt & IM)) & IE & ~EXL;
+    wire ExcReq = (ExcCode != 5'd0) & ~EXL;
+    wire Enter = (IntReq | ExcReq);
     assign Req = Enter;
 
     always@(*) begin
@@ -64,8 +64,8 @@ module cp0(
                 
                 if(IntReq) begin
                     Cause[6:2] <= 5'd0;
-                    Cause[31] <= 1'b0;
-                    EPC <= victimPC;
+                    Cause[31] <= BDin;
+                    EPC <= BDin ? (victimPC - 32'h0000_0004) : victimPC;
                 end
                 else begin
                     Cause[6:2] <= ExcCode;

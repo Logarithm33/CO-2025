@@ -34,8 +34,8 @@ module excunit(
     wire isSbM = (StoreTypeM == 2'b11);
 
     wire addrValid = inDM | inTC0 | inTC1 | inINT;
-    wire ErrLoadM = (isLbM | isLwM | isLhM) && ~addrValid;
-    wire ErrStoreM = (isSbM | isShM | isSwM) && ~addrValid;
+    wire ErrLoadM = ~addrValid;
+    wire ErrStoreM = ~addrValid;
 
     wire unalignedLoadM = (isLwM && (aluResultM[1:0] != 2'b00)) || (isLhM && (aluResultM[0] != 1'b0));
     wire LoadTimerErrorM = (isLhM || isLbM) & hitTimer;

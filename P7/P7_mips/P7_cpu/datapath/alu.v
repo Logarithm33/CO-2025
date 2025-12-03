@@ -16,20 +16,22 @@ parameter ALU_sltu = 4'b0110;
 
     reg [31:0] regResult;
     reg ov;
-    wire signed [31:0] As = A;
-    wire signed [31:0] Bs = B;
+    wire [32:0] exA = {A[31],A};
+    wire [32:0] exB = {B[31],B};
+    wire [32:0] exAdd = exA + exB;
+    wire [32:0] exSub = exA - exB;
 
     always @(*) begin
         regResult = 32'b0;
         ov = 1'b0;
         case(ALUop)
             ALU_add: begin
-                regResult = A + B;
-                ov = (As[31] == Bs[31]) && (regResult[31] != A[31]);
+                regResult = exAdd[31:0];
+                ov = (exAdd[32] != exAdd[31]);
             end
             ALU_sub: begin
-                regResult = A - B;
-                ov = (As[31] != Bs[31]) && (regResult[31] != As[31]);
+                regResult = exSub[31:0];
+                ov = (exSub[32] != exSub[31]);
             end
             ALU_or: regResult = A | B;
             ALU_and: regResult = A & B;
