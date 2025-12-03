@@ -133,12 +133,7 @@ wire OverflowE;
 reg OverflowM;
 wire OverflowEnD;
 reg OverflowEnE,OverflowEnM;
-wire hasExcM;
 reg BDF,BDD,BDE,BDM;
-
-wire pcValidD,pcValidE,pcValidM;
-
-
 
 
 
@@ -554,10 +549,7 @@ excunit u_excunit (
     .StoreTypeM(StoreTypeM),
     .aluResultM(aluResultM),
 
-    .ExcCodeM(ExcCodeM),
-	.AdEL_LoadM(AdEL_LoadM),
-	.AdEL_StoreM(AdEL_StoreM),
-    .hasExcM(hasExcM)
+    .ExcCodeM(ExcCodeM)
 );
 
 cp0 u_cp0 (
@@ -588,7 +580,7 @@ be u_be(
 assign cpu_data_addr = aluResultM;
 assign cpu_data_wdata = writeDataM;
 assign m_inst_addr = pcPlus4M - 32'h0000_0004;
-assign cpu_data_byteen = (AdEL_StoreM || ReqM) ? 4'b0000: ByteEnM;
+assign cpu_data_byteen = (ReqM) ? 4'b0000: ByteEnM;
 assign rawReadDataM = cpu_data_rdata;
 
 de u_de(
@@ -617,7 +609,7 @@ always @(posedge clk) begin
 		cp0ReadDataW <= 32'b0;
     end
     else begin
-        RegWriteW <= (hasExcM || ReqM) ? 1'b0 :RegWriteM;
+        RegWriteW <= (ReqM) ? 1'b0 :RegWriteM;
         MemToRegW <= MemToRegM;
 		JumpW <= JumpM;
 		NewsignW <= NewsignM;
@@ -625,7 +617,7 @@ always @(posedge clk) begin
         
 		writeRegW <= writeRegM;
         aluResultW <= aluResultM;
-        readDataW <= (AdEL_LoadM) ? 32'b0 :readDataM;
+        readDataW <= (ReqM) ? 32'b0 :readDataM;
         pcPlus8W  <= pcPlus8M;
 		cp0ReadDataW <= cp0ReadDataM;
     end

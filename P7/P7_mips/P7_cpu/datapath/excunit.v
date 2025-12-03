@@ -11,10 +11,7 @@ module excunit(
     input [1:0] StoreTypeM,
     input [31:0] aluResultM,
 
-    output [4:0] ExcCodeM,
-    output AdEL_LoadM,
-    output AdEL_StoreM,
-    output hasExcM
+    output [4:0] ExcCodeM
     );          
     wire OvExcM = (OverflowEnM & OverflowM);
     wire inDM   = (aluResultM >= 32'h0000_0000) && (aluResultM <= 32'h0000_2FFF);
@@ -57,5 +54,4 @@ module excunit(
 				  (AdEL_StoreM) ? 5'd5 :
 				  (SyscallM) ? 5'd8 :
 				   5'd0;
-    assign hasExcM = (ExcCodeM != 5'd0);
 endmodule
