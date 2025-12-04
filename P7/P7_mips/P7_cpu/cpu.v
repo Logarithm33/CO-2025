@@ -128,7 +128,7 @@ wire OverflowE;
 reg OverflowM;
 wire OverflowEnD;
 reg OverflowEnE,OverflowEnM;
-reg BDF,BDD,BDE,BDM;
+reg BDD,BDE,BDM;
 wire flushExc;
 assign flushExc = ReqM | EretM;
 
@@ -139,16 +139,9 @@ assign flushExc = ReqM | EretM;
 always @(posedge clk) begin
 	if(reset) begin
 		pcF <= 32'h0000_3000;
-		BDF <= 1'b0;
 	end
 	else if(PCWrite | flushExc) begin
 		pcF <= pcNextF;
-		if(flushExc) begin
-			BDF <= 1'b0;
-		end
-		else begin
-			BDF <= BranchD | JumpD;
-		end
 	end
 end
 
@@ -186,7 +179,7 @@ always @(posedge clk) begin
 	else if(IFIDWrite) begin
 		pcPlus4D <= pcPlus4F;
 		instrD <= instrF;
-		BDD <= BDF;
+		BDD <= BranchD | JumpD;
 		AdELpcD <= AdELpcF;
 	end
 end
