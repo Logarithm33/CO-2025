@@ -178,7 +178,7 @@ assign pcNextF = ReqM ? 32'h0000_4180 :
 
 always @(posedge clk) begin
 	if(reset | flushExc) begin
-		pcPlus4D <= (reset) ? 32'h0000_3004 : pcPlus4F;
+		pcPlus4D <= (reset) ? 32'h0000_3004 : 32'h0000_4184;
 		instrD <= 32'd0;
 		BDD <= 1'b0;
 		AdELpcD <= 1'b0;
@@ -339,8 +339,8 @@ always @(posedge clk) begin
 		readData2E <= 32'b0;
 		imm32E <= 32'b0;
 		if(reset | flushExc) begin
-			pcPlus4E <= 32'h0000_3004;
-			pcPlus8E <= 32'h0000_3008;
+			pcPlus4E <= (reset) ? 32'h0000_3004: 32'h0000_4184;
+			pcPlus8E <= (reset) ? 32'h0000_3008: 32'h0000_4188;
 			BDE <= 1'b0;
 		end
 		else begin
@@ -499,8 +499,8 @@ always @(posedge clk) begin
 		
 		aluResultM <= 32'b0;
 		originDataM <= 32'b0;
-		pcPlus4M <= 32'h0000_3004;
-		pcPlus8M <= 32'h0000_3008;
+		pcPlus4M <= (reset) ? 32'h0000_3004: 32'h0000_4184;
+		pcPlus8M <= (reset) ? 32'h0000_3008: 32'h0000_4188;
 		BDM <= 1'b0;
 		writeRegM <= 5'b0;
 	end
