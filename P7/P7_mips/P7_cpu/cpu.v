@@ -178,7 +178,7 @@ assign pcNextF = ReqM ? 32'h0000_4180 :
 
 always @(posedge clk) begin
 	if(reset | flushExc) begin
-		pcPlus4D <= 32'h0000_3004;
+		pcPlus4D <= (reset) ? 32'h0000_3004 : pcPlus4F;
 		instrD <= 32'd0;
 		BDD <= 1'b0;
 		AdELpcD <= 1'b0;
