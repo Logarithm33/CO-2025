@@ -49,9 +49,9 @@ module excunit(
     assign AdEL_StoreM = ((isSbM | isSwM | isShM) && (unalignedStoreM || addOvStoreM || ErrStoreM || StoreTimeErrorM));
     assign ExcCodeM = (AdELpcM) ? 5'd4 :
 				  (RIM) ? 5'd10 :
-                  (SyscallM) ? 5'd8 :
 				  (OvExcM) ? 5'd12 :
 				  (AdEL_LoadM) ? 5'd4 :
 				  (AdEL_StoreM) ? 5'd5 :
+                  (SyscallM) ? 5'd8 :
 				   5'd0;
 endmodule

@@ -27,8 +27,7 @@ module cp0(
 
     wire IntReq = (|(HWInt & IM)) & IE & ~EXL;
     wire ExcReq = (ExcCode != 5'd0) & ~EXL;
-    wire Enter = (IntReq | ExcReq);
-    assign Req = Enter;
+    assign Req = (IntReq | ExcReq);
 
     always@(*) begin
         case(Cp0Address)
@@ -48,7 +47,7 @@ module cp0(
         else begin
             Cause[15:10] <= HWInt;
 
-            if(Cp0Write & ~Enter) begin
+            if(Cp0Write & ~Req) begin
                 case(Cp0Address)
                     5'd12: begin
                         SR[15:10] <= Cp0WriteData[15:10];
@@ -59,7 +58,7 @@ module cp0(
                 endcase
             end
 
-            if(Enter) begin
+            if(Req) begin
                 SR[1] <= 1'b1;
                 
                 if(IntReq) begin
