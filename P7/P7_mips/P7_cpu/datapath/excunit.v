@@ -35,7 +35,7 @@ module excunit(
     wire ErrStoreM = ~addrValid;
 
     wire unalignedLoadM = (isLwM && (aluResultM[1:0] != 2'b00)) || (isLhM && (aluResultM[0] != 1'b0));
-    wire LoadTimerErrorM = (isLhM || isLbM) & hitTimer;
+    wire LoadTimerErrorM = (isLhM | isLbM) & hitTimer;
     wire addOvLoadM = (MemToRegM) & OverflowM;
 
     assign AdEL_LoadM = ((isLbM | isLwM | isLhM) && (unalignedLoadM || addOvLoadM || ErrLoadM || LoadTimerErrorM ));

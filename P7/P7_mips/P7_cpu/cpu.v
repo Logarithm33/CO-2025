@@ -149,7 +149,7 @@ assign i_inst_addr = pcF;
 assign instrF = i_inst_rdata;
 
 assign pcPlus4F = pcF + 32'h0000_0004;
-assign AdELpcF = ((pcF[1:0] != 2'b00) || (pcF < 32'h0000_3000) || (pcF > 32'h0000_6fff)) && !EretD;
+assign AdELpcF = ((pcF[1:0] != 2'b00) || (pcF < 32'h0000_3000) || (pcF > 32'h0000_6ffc)) && !EretD;
 
 npc u_npc (
 	.pcPlus4F(pcPlus4F),
