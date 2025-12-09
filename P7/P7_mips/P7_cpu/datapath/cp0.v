@@ -48,7 +48,7 @@ module cp0(
         else begin
             Cause[15:10] <= HWInt;
 
-            if(Cp0Write) begin
+            if(Cp0Write & ~Enter) begin
                 case(Cp0Address)
                     5'd12: begin
                         SR[15:10] <= Cp0WriteData[15:10];
