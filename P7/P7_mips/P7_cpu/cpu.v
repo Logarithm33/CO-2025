@@ -178,7 +178,7 @@ always @(posedge clk) begin
 	end
 	else if(IFIDWrite) begin
 		pcPlus4D <= pcPlus4F;
-		instrD <= instrF;
+		instrD <= (AdELpcF) ? 32'b0: instrF;
 		BDD <= BranchD | JumpD;
 		AdELpcD <= AdELpcF;
 	end
