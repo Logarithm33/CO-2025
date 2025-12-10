@@ -47,8 +47,11 @@ module cp0(
 
             if(Cp0Write & ~Req) begin
                 case(Cp0Address)
-                    5'd12: SR <= Cp0WriteData;
-                    5'd13: Cause <= Cp0WriteData;
+                    5'd12: begin
+                        SR[15:10] <= Cp0WriteData[15:10];
+                        SR[1] <= Cp0WriteData[1];
+                        SR[0] <= Cp0WriteData[0];
+                    end
                     5'd14: EPC <= Cp0WriteData;
                 endcase
             end
