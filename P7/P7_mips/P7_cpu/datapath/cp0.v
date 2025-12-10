@@ -18,12 +18,10 @@ module cp0(
     reg [31:0] Cause; //13
     reg [31:0] EPC; //14
 
-    assign EPCout = {EPC[31:2],2'b00};
+    assign EPCout = EPC;
     wire [5:0] IM = SR[15:10];
     wire EXL = SR[1];
     wire IE = SR[0];
-    
-    wire [5:0] IP = Cause[15:10];
 
     wire IntReq = (|(HWInt & IM)) & IE & ~EXL;
     wire ExcReq = (ExcCode != 5'd0) & ~EXL;
@@ -32,7 +30,7 @@ module cp0(
     always@(*) begin
         case(Cp0Address)
             5'd12: Cp0ReadData = SR;
-            5'd13: Cp0ReadData = Cause;
+            5'd13: Cp0ReadData = {Cause[31:16], HWInt, Cause[9:0]};
             5'd14: Cp0ReadData = EPC;
             default: Cp0ReadData = 32'b0;
         endcase
@@ -49,11 +47,8 @@ module cp0(
 
             if(Cp0Write & ~Req) begin
                 case(Cp0Address)
-                    5'd12: begin
-                        SR[15:10] <= Cp0WriteData[15:10];
-                        SR[1] <= Cp0WriteData[1];
-                        SR[0] <= Cp0WriteData[0];
-                    end
+                    5'd12: SR <= Cp0WriteData;
+                    5'd13: Cause <= Cp0WriteData;
                     5'd14: EPC <= Cp0WriteData;
                 endcase
             end
