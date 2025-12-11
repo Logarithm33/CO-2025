@@ -383,7 +383,7 @@ always @(posedge clk) begin
 		rtE <= rtD;
 		rdE <= rdD;
 		imm26E <= imm26D;
-		if(AdELpcD || RID) begin
+		if(RID) begin
 			RegDstE <= 2'b00;
 			RegWriteE <= 1'b0;
 			ALUsrcE <= 1'b0;
