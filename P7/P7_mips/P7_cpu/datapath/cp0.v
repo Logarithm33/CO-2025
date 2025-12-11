@@ -30,7 +30,7 @@ module cp0(
     always@(*) begin
         case(Cp0Address)
             5'd12: Cp0ReadData = SR;
-            5'd13: Cp0ReadData = {Cause[31:16], HWInt, Cause[9:0]};
+            5'd13: Cp0ReadData = Cause;
             5'd14: Cp0ReadData = EPC;
             default: Cp0ReadData = 32'b0;
         endcase
